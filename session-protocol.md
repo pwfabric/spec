@@ -326,7 +326,7 @@ A method the app does not offer, or a registration it does not take, sets
 `error: "unavailable"`. An app with no way in ignores them all.
 
 **The account control.** When `navigation.json` declares `account`, the runner injects into every
-block of type `account.placement` the prop
+block of the type `account.placement` names (each type, when it is a list) the prop
 
 ```json
 { "state": "signed-in", "name": "Ada", "email": "ada@example.com", "avatarSrc": "…",
