@@ -42,9 +42,11 @@ when the engine owns their schemas.
   fills every navbar block whose own `links` prop is empty with these links
   (rewritten for its router) and leaves a navbar that has links as authored.
 - `account` (closed) — where the signed-in visitor's control goes:
-  `placement` is `navbar`, `bottom-bar` or `app-rail`; `profileHref` and
-  `links` are offered in its menu. A runner injects an `account` prop into every
-  block of that type (see [session-protocol §6](session-protocol.md#6-identity-on-the-page)).
+  `placement` is `navbar`, `bottom-bar` or `app-rail`, or a list of them
+  (non-empty, no repeats) for a shell that draws more than one at different
+  widths — `["bottom-bar", "navbar"]`; `profileHref` and `links` are offered in
+  its menu. A runner injects an `account` prop into every block of each type
+  it names (see [session-protocol §6](session-protocol.md#6-identity-on-the-page)).
   Without `account`, a runner MAY show its own minimal session control.
 - `footer` — columns of links and pages to leave out. A runner draws the
   columns as the page's footer band (`section` > `grid` > one column of a

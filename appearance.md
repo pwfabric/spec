@@ -37,8 +37,9 @@ A receipt's `appearance` is read in the shapes of the app's `appearance.json`
 it at build to the whole configuration the page wears:
 
 - **A page that names a theme wears it**: that theme's tokens, light and dark
-  (the atom's own `darkTheme`; without one the renderer derives the dark
-  variant — the app's dark tokens do not follow the page), with the app's
+  (the atom's own `darkTheme`; without one the page is light only, unless
+  its mode policy is stated, when the renderer derives the dark variant
+  (§4) — the app's dark tokens do not follow the page), with the app's
   other members (`mode`, `styleVariables`, `brand`, …) kept. A page that names
   the theme the app wears gets the app's tokens, overrides included.
 - **A page that names none** starts from the app's configuration.
@@ -58,7 +59,7 @@ one, else the app's ([envelope §4](envelope.md#4-per-page)).
 | Member | Type | Meaning |
 |---|---|---|
 | `theme` | token set | The light (base) tokens. |
-| `darkTheme` | token set | Dark-variant overrides. Only the tokens set here change; the rest fall back to the resolved light values. When absent, a renderer MAY derive a dark variant. |
+| `darkTheme` | token set | Dark-variant overrides. Only the tokens set here change; the rest fall back to the resolved light values. When absent or empty, a renderer derives a dark variant only for a stated `mode.policy` of `system` or `dark`; with no stated policy the configuration is light only (§4). |
 | `styleVariables` | `{ name: string }` | Extra custom properties outside the token vocabulary. |
 | `keyframes` | `{ name: body }` | Page-scoped `@keyframes`; see §5. |
 | `extensions` | object | Free-form, for forward compatibility. Readers ignore what they do not know. |
@@ -227,9 +228,10 @@ broken page.
 | `THEME_BLOCK_UNKNOWN` | `blocks` names a block the app and its packs do not carry. |
 | `THEME_BLOCK_TOKEN_UNKNOWN` | A token the block does not declare. |
 | `THEME_BLOCK_TOKEN_TYPE` | A value that is not of the token's type: a `color` (hex, a colour function, a named colour), a `length` (a number with a unit, a percentage, or `calc()` and its kin; a bare `0` is not one — write `0px` — because a length token may sit inside `calc()`, where `0` is a number), a `number`, a `fontWeight` (1–1000 or a weight keyword), or a `lineHeight` (a number, a length or `normal`). A `var()` reference and the CSS-wide keywords (`inherit`, `initial`, `unset`, `revert`) pass every type. |
-| `THEME_BLOCK_TOKEN_NO_DARK` | A `color` token set to a literal colour (not a `var()`, which follows the scheme) in `theme.blocks` and in no `darkTheme.blocks`, while the app may be drawn dark (its mode policy is not `light`). |
+| `THEME_BLOCK_TOKEN_NO_DARK` | A `color` token set to a literal colour (not a `var()`, which follows the scheme) in `theme.blocks` and in no `darkTheme.blocks`, while the app may be drawn dark (its effective mode policy, §4, is not `light`). |
 | `THEME_APP_UNREACHED` | The app names a theme, and every page names its own in `appearance`, so the app's theme is never drawn. |
 | `THEME_LITERAL_LOOK` | A page writes a corner radius or a shadow as a fixed value (`borderRadius: "999px"`, `boxShadow: "0 8px 24px …"`) in a block's `style` or props, which no theme can change; `var(--pw-border-radius-*)` and `var(--pw-shadow-*)` can. A circle (`50%`), zero and `none` pass. One finding per page. |
+| `THEME_LITERAL_COLOR` | A page writes a colour as a fixed value — a hex, a colour function (`rgb()`, `hsl()`, `oklch()` …) or a named colour, with no `var()` — in a block's `style` or a same-named prop: `color`, `backgroundColor`, `background`, `borderColor` and the other `border*` members and shorthands (`border: "1px solid #ddd"`), `outlineColor`, `fill`, `stroke`. No theme, and no dark variant, can change it; `var(--pw-color-*)` can. `transparent`, `currentColor` and the CSS-wide keywords pass. One finding per page, with the count and the first value. |
 
 **Heading levels.** `typography.headingWeightH1`…`H6` and
 `headingLineHeightH1`…`H6` set one heading level's weight and line height
@@ -257,9 +259,20 @@ tokens (a published app's runner) carries them with the base already merged.
 
 | Value | Meaning |
 |---|---|
-| `system` (default) | Follow the visitor's device: the dark variant applies under `prefers-color-scheme: dark`. |
-| `light` | Light only. A renderer MUST NOT emit a dark variant. |
+| `system` | Follow the visitor's device: the dark variant applies under `prefers-color-scheme: dark`. The default when the configuration carries a dark palette. |
+| `light` | Light only. A renderer MUST NOT emit a dark variant. The default when it carries none. |
 | `dark` | Dark only. The dark variant is the only palette. |
+
+**The default.** A configuration that states no `mode.policy` follows the
+device (`system`) when the resolved configuration carries a dark palette — a
+non-empty `darkTheme`: its own, one of the theme it wears, or, for a page
+that wears the app's configuration, the app's — and is light only (`light`)
+when it carries none. A renderer derives a dark variant from the light tokens
+only for a policy that is stated `system` or `dark`: an app that never asked
+for dark is never drawn dark. A validator SHOULD warn when a policy is stated
+`system` or `dark` and no dark palette is carried, since every dark colour is
+then derived (the reference CLI: `THEME_DARK_DERIVED`, a warning). "The
+effective policy" below is the stated one, else this default.
 
 Independently of the device, a renderer MUST apply the dark variant when the
 page root or the document element (`<html>`) carries `data-pw-theme="dark"`
@@ -308,7 +321,8 @@ theme stylesheet, that reads the stored choice and, when it is `light` or
 NOT throw when storage is blocked, and its text — which names the app's
 storage key — is allowed by its hash in `script-src`
 ([pwapp-format §2.1](pwapp-format.md#21-content-security-policy)). A shell
-carries it only when the app or one of its pages wears `system`.
+carries it only when the app or one of its pages wears `system` (its
+effective policy).
 
 The first frame (pwapp-format §2.5) is the same for every visitor: it is
 drawn with `context.colorScheme` `"system"`, and its colours are custom
@@ -380,7 +394,10 @@ normative one.
 ## Conformance
 
 - `examples/appearance/{valid,invalid}/*.json` — configurations, checked
-  against the JSON Schema and the reference schema.
+  against the JSON Schema and the reference schema. `valid/light-by-default.json`
+  states no policy and no dark palette: it is drawn light only (§4).
+  `valid/system-derived-dark.json` states `system` with no dark palette: its
+  dark variant is derived, and a validator warns.
 - `examples/appearance.theme/{valid,invalid}/*.json` — token sets, checked
   against the hand-written schema and the reference token schema, among them
   the `blocks` group (`valid/block-tokens.json`; an unsafe value, a block name

@@ -326,7 +326,7 @@ A method the app does not offer, or a registration it does not take, sets
 `error: "unavailable"`. An app with no way in ignores them all.
 
 **The account control.** When `navigation.json` declares `account`, the runner injects into every
-block of type `account.placement` the prop
+block of the type `account.placement` names (each type, when it is a list) the prop
 
 ```json
 { "state": "signed-in", "name": "Ada", "email": "ada@example.com", "avatarSrc": "…",
@@ -340,7 +340,10 @@ with hrefs already in the router's form, and the labels the app's
 `account.greeting` messages ([envelope §2.1](envelope.md#21-messages)). The
 runner rewrites no text the app wrote: a greeting in the app's own shell is
 the app's. When the app has no way in, the slot
-is left empty. Its sign-in and sign-out are the actions above.
+is left empty. On the app's own sign-in screen (`signInSurfaceId`, §5) the
+runner injects no control while no visitor is signed in: that page is the
+way in, and its form's own submit is the one "Sign in" on it. Its sign-in and
+sign-out are the actions above.
 
 **The fallback bar.** Only for an app that draws no way in of its own — no
 `account` slot and no sign-in screen — the runner draws a session bar after

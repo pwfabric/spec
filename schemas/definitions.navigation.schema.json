@@ -34,10 +34,26 @@
       "type": "object",
       "properties": {
         "placement": {
-          "enum": [
-            "navbar",
-            "bottom-bar",
-            "app-rail"
+          "anyOf": [
+            {
+              "enum": [
+                "navbar",
+                "bottom-bar",
+                "app-rail"
+              ]
+            },
+            {
+              "type": "array",
+              "items": {
+                "enum": [
+                  "navbar",
+                  "bottom-bar",
+                  "app-rail"
+                ]
+              },
+              "minItems": 1,
+              "uniqueItems": true
+            }
           ]
         },
         "profileHref": {
