@@ -231,6 +231,7 @@ broken page.
 | `THEME_BLOCK_TOKEN_NO_DARK` | A `color` token set to a literal colour (not a `var()`, which follows the scheme) in `theme.blocks` and in no `darkTheme.blocks`, while the app may be drawn dark (its effective mode policy, §4, is not `light`). |
 | `THEME_APP_UNREACHED` | The app names a theme, and every page names its own in `appearance`, so the app's theme is never drawn. |
 | `THEME_LITERAL_LOOK` | A page writes a corner radius or a shadow as a fixed value (`borderRadius: "999px"`, `boxShadow: "0 8px 24px …"`) in a block's `style` or props, which no theme can change; `var(--pw-border-radius-*)` and `var(--pw-shadow-*)` can. A circle (`50%`), zero and `none` pass. One finding per page. |
+| `THEME_LITERAL_COLOR` | A page writes a colour as a fixed value — a hex, a colour function (`rgb()`, `hsl()`, `oklch()` …) or a named colour, with no `var()` — in a block's `style` or a same-named prop: `color`, `backgroundColor`, `background`, `borderColor` and the other `border*` members and shorthands (`border: "1px solid #ddd"`), `outlineColor`, `fill`, `stroke`. No theme, and no dark variant, can change it; `var(--pw-color-*)` can. `transparent`, `currentColor` and the CSS-wide keywords pass. One finding per page, with the count and the first value. |
 
 **Heading levels.** `typography.headingWeightH1`…`H6` and
 `headingLineHeightH1`…`H6` set one heading level's weight and line height
