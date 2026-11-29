@@ -164,7 +164,7 @@ are that language's.
 |---|---|
 | `gate.title` | The runner's sign-in screen's heading when the app has no `title`. The `gate.*` ids are reachable only when the app has no sign-in screen of its own (`signInSurfaceId`). |
 | `gate.body` | The line under the heading — on the wall of an app that requires sign-in only; the dialog a visitor opens on an optional-sign-in app says no such thing. |
-| `gate.email`, `gate.password`, `gate.name` | The password form's fields. |
+| `gate.email`, `gate.password`, `gate.name` | The password form's fields: each one's visible label, which also names the field to assistive technology (not a placeholder, which disappears as the visitor types). |
 | `gate.signIn`, `gate.register` | The form's submit, signing in or registering. |
 | `gate.toRegister`, `gate.toSignIn` | The switch between the two — drawn only when `auth.json` `registration` is `open`. |
 | `gate.or` | Between the form and the provider buttons. |
