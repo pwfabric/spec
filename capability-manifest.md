@@ -34,13 +34,19 @@ first-party capability manifest validates against it.
     "useCases": ["List backed by an entity collection"],
     "composesWith": ["platform/entities", "form.form"],
     "antiPatterns": ["Client-only ephemeral UI state"]
-  },
-  "config": {
-    "fields": [
-      { "key": "defaultCacheTtl", "type": "number", "required": false, "defaultValue": 300,
-        "label": "Default Cache TTL", "constraints": { "min": 0, "max": 86400 } }
-    ]
   }
+}
+```
+
+A capability whose host reads settings declares them in `config`
+(informative, `examples/capability-manifest/valid/with-config.json`):
+
+```json
+"config": {
+  "fields": [
+    { "key": "slotMinutes", "type": "number", "required": false, "defaultValue": 30,
+      "label": "Slot length (minutes)", "constraints": { "min": 5, "max": 240 } }
+  ]
 }
 ```
 

@@ -22,28 +22,5 @@
     "antiPatterns": [
       "Client-only ephemeral UI state"
     ]
-  },
-  "config": {
-    "fields": [
-      {
-        "key": "defaultCacheTtl",
-        "type": "number",
-        "required": false,
-        "defaultValue": 300,
-        "label": "Default Cache TTL",
-        "constraints": {
-          "min": 0,
-          "max": 86400
-        }
-      },
-      {
-        "key": "storageKey",
-        "type": "string",
-        "required": false,
-        "label": "Storage key",
-        "group": "Advanced",
-        "order": 2
-      }
-    ]
   }
 }

@@ -89,6 +89,12 @@
       "description": "Every page-state key the pattern reads or writes, seeded.",
       "type": "object"
     },
+    "sessionState": {
+      "description": "The state keys kept in the visitor's session across the app's pages.",
+      "type": "array",
+      "items": { "type": "string", "minLength": 1 },
+      "uniqueItems": true
+    },
     "behaviors": {
       "type": "array",
       "items": { "$ref": "#/$defs/behavior" }
@@ -120,6 +126,7 @@
             "anyOf": [
               { "required": ["dataSources"] },
               { "required": ["initialState"] },
+              { "required": ["sessionState"] },
               { "required": ["behaviors"] },
               { "required": ["formBindings"] }
             ]
@@ -130,6 +137,7 @@
           "anyOf": [
             { "required": ["dataSources"] },
             { "required": ["initialState"] },
+              { "required": ["sessionState"] },
             { "required": ["behaviors"] },
             { "required": ["formBindings"] }
           ]
@@ -232,13 +240,21 @@
     "action": {
       "type": "object",
       "properties": {
-        "type": { "enum": ["setState", "refresh", "refreshAll", "showBlock", "hideBlock", "navigate"] }
+        "type": { "enum": ["setState", "addToState", "removeFromState", "refresh", "refreshAll", "showBlock", "hideBlock", "navigate"] }
       },
       "required": ["type"],
       "allOf": [
         {
           "if": { "properties": { "type": { "const": "setState" } } },
           "then": { "required": ["key"], "properties": { "key": { "type": "string", "minLength": 1 } } }
+        },
+        {
+          "if": { "properties": { "type": { "const": "addToState" } } },
+          "then": { "required": ["key", "value"], "properties": { "key": { "type": "string", "minLength": 1 } } }
+        },
+        {
+          "if": { "properties": { "type": { "const": "removeFromState" } } },
+          "then": { "required": ["key", "index"], "properties": { "key": { "type": "string", "minLength": 1 } } }
         },
         {
           "if": { "properties": { "type": { "const": "refresh" } } },
@@ -281,6 +297,11 @@
             "detail": { "type": "string", "minLength": 1 }
           },
           "additionalProperties": false
+        },
+        "onSuccess": {
+          "description": "Page actions run in order after a successful write, before successRedirect.",
+          "type": "array",
+          "items": { "$ref": "#/$defs/action" }
         },
         "successRedirect": { "type": "string" }
       },
