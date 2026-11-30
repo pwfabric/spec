@@ -215,7 +215,9 @@ app's policy allows for it is
 origin and `origins.script` in `script-src`, `origins.connect` in
 `connect-src`, `origins.img` in `img-src`, `origins.frame` in `frame-src`. A producer that finds an entry of
 `app/plan.json` `scripts` that breaks these rules drops it and reports an
-error (the reference CLI: `PLAN_SCRIPT_INVALID`). A script that needs an inline
+error (the reference CLI: `PLAN_SCRIPT_INVALID`). A validator reports the
+same finding before any build: the reference CLI's `pwf validate` runs the
+build's check and reports `PLAN_SCRIPT_INVALID` with the same message. A script that needs an inline
 script, `eval` or an origin it does not declare is refused by the browser,
 as any other code of the page would be.
 
