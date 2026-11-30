@@ -439,6 +439,11 @@ Operators: `eq`, `neq`, `gt`, `gte`, `lt`, `lte`, `in`, `contains`,
 then sorts, then cuts the page. A server therefore need not implement
 filtering, sorting or paging to be correct; it needs to return the rows.
 
+`contains` and `startsWith` compare text without case or accents, the
+Turkish i's as one letter: both sides are lowered the Turkish way, their
+accents removed and `ı` written `i`, so "ızgara" finds "Izgara Levrek" and
+"isik" finds "Işık".
+
 A filter node with no `value` sets no constraint and matches every row. Its
 `and` and `or` children still apply. This is what an emptied state value
 leaves behind (§1.1).
