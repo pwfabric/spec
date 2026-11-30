@@ -89,6 +89,12 @@
       "description": "Every page-state key the pattern reads or writes, seeded.",
       "type": "object"
     },
+    "sessionState": {
+      "description": "The state keys kept in the visitor's session across the app's pages.",
+      "type": "array",
+      "items": { "type": "string", "minLength": 1 },
+      "uniqueItems": true
+    },
     "behaviors": {
       "type": "array",
       "items": { "$ref": "#/$defs/behavior" }
@@ -120,6 +126,7 @@
             "anyOf": [
               { "required": ["dataSources"] },
               { "required": ["initialState"] },
+              { "required": ["sessionState"] },
               { "required": ["behaviors"] },
               { "required": ["formBindings"] }
             ]
@@ -130,6 +137,7 @@
           "anyOf": [
             { "required": ["dataSources"] },
             { "required": ["initialState"] },
+              { "required": ["sessionState"] },
             { "required": ["behaviors"] },
             { "required": ["formBindings"] }
           ]

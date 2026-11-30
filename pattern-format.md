@@ -97,6 +97,7 @@ members it does not know unchanged.
 | `layoutOnly` | `true` | §2.2 | normative | Arrangement and copy by intent; the pattern carries no wiring (§2.2). |
 | `dataSources` | data source[] | §2.2 | normative | The pattern's sources ([data-protocol §2](data-protocol.md#2-data-sources)), slots unfilled (§2.3). |
 | `initialState` | object | §2.2 | normative | Every page-state key the pattern reads or writes, seeded ([data-protocol §1.1](data-protocol.md#11-page-state)). |
+| `sessionState` | string[] | §2.2 | normative | The state keys the pattern keeps in the visitor's session across the app's pages — a basket ([data-protocol §1](data-protocol.md#1-declaring-data)). Each is also seeded in `initialState`. |
 | `behaviors` | behavior[] | §2.2 | normative | `{ id, event, targetBlockId?, actions[] }` ([data-protocol §1](data-protocol.md#1-declaring-data)). |
 | `formBindings` | form binding[] | §2.2 | normative | `{ formId, sourceId, method?, statusKeys?, successRedirect? }` ([data-protocol §4](data-protocol.md#4-writes)). |
 | `requires` | `{ connectors?: string[] }` | no | normative | Every connection name the pattern's sources name (§4, step 8). |
@@ -132,8 +133,8 @@ navbar at the top is a top bar, a rail block is a rail, both is a composite; a
 
 ### 2.2 Wired or layout-only
 
-The four **wiring members** — `dataSources`, `initialState`, `behaviors`,
-`formBindings` — are what a pattern moves into the page besides its blocks
+The five **wiring members** — `dataSources`, `initialState`, `sessionState`,
+`behaviors`, `formBindings` — are what a pattern moves into the page besides its blocks
 (§4). Most patterns carry none. So that a composer can tell a band that is
 layout by intent from a list waiting for its data, every pattern says which it
 is:
@@ -218,7 +219,7 @@ substitution. A reader that wants a slot's description reads the string, or
 ### 3.3 Where slots are
 
 Slots MAY appear in any string of the `snippet` (props, style, `id`,
-`repeat`, `visibleWhen`, …) and of the four wiring members (an endpoint,
+`repeat`, `visibleWhen`, …) and of the five wiring members (an endpoint,
 `"{{COLLECTION}}?limit={{PAGE_SIZE}}"`; an `entityType`; a whole `fallback`).
 Every slot that appears there MUST be declared; a declared slot SHOULD appear
 there (the main slot of §3.4 excepted). Slots in `description`, `knowledge`,
@@ -248,7 +249,7 @@ A host that expands a pattern into a page MUST do the following, in order.
    **error**: the host MUST NOT expand the pattern (its token would otherwise
    reach the page as raw text, or the wire as part of a URL). The empty string
    is a value.
-3. **Substitute** in every string of `snippet` and of the four wiring members:
+3. **Substitute** in every string of `snippet` and of the five wiring members:
    - a string that is **exactly one** slot (`"{{COLUMNS}}"`, `"{{ROWS}}"`) is
      replaced by the filled value **with its JSON type** — a list stays a list,
      a number a number;
@@ -262,8 +263,8 @@ A host that expands a pattern into a page MUST do the following, in order.
    the main-slot node (§3.4).
 6. **Insert the blocks**: the expanded snippet (a node, or each node of a
    list) goes into the page's block tree where the caller placed it.
-7. **Move the wiring into the page**: `dataSources`, `initialState` and
-   `behaviors` into the page's `platform/persistence` configuration
+7. **Move the wiring into the page**: `dataSources`, `initialState`,
+   `sessionState` and `behaviors` into the page's `platform/persistence` configuration
    ([data-protocol §1](data-protocol.md#1-declaring-data)), `formBindings`
    into its `platform/entities` configuration
    ([data-protocol §4](data-protocol.md#4-writes)). A source id already
