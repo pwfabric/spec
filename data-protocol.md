@@ -194,7 +194,7 @@ run actions. It still reports the events to its host.
 | `id` | The record an `update` or a `delete` names (a string, or a number written as one). REQUIRED for those two; ignored by `create`. |
 | `values` | The fields a `create` or an `update` sends, as the JSON body. An `update` sends only these (a partial record). |
 | `statusKeys` | Optional page-state keys the write drives, exactly as a form binding's (§4.2). |
-| `onSuccess` | Optional page actions (§1.2) run in order once the write has succeeded and every source has been fetched again; never after a failed write. A `write` or an `auth:*` action among them is not run. Resolved with the rest of the action. |
+| `onSuccess` | Optional page actions (§1.2) run in order once the write has succeeded and every source has been fetched again; never after a failed write. A `write` or an `auth:*` action among them is not run. May read `result`, the record the write returned, with its `id` (`{{result.id}}`): a string that reads `result` is resolved after the write, against the page scope plus `result`; every other string is resolved with the rest of the action, when it fires. |
 
 The action is resolved like the rest of its block's props (a block's `action`)
 or when its event fires (a behavior's), so `id` and `values` may be expressions:
@@ -466,7 +466,7 @@ A form writes through a **form binding** of the `platform/entities` capability:
 | `sourceId` | The data source the record is written to; it MUST be declared on the same page (§2). |
 | `method` | `POST` (default), `PUT` or `PATCH` — the write verb, whatever the source's own `method` says (§4.3). |
 | `statusKeys` | Optional page-state keys the write drives (§4.2). |
-| `onSuccess` | Optional page actions (§1.2) run in order after a successful write, before `successRedirect`: `[{ "type": "setState", "key": "cart", "value": [] }]` empties a basket the order was written from. Run as written; a link that needs the written record belongs in `successRedirect`. A `write` or an `auth:*` action among them is not run, and none runs after a failed write. |
+| `onSuccess` | Optional page actions (§1.2) run in order after a successful write, before `successRedirect`: `[{ "type": "setState", "key": "cart", "value": [] }]` empties a basket the order was written from. Each is resolved after the write like `successRedirect`: against the page scope plus `result`, the record the write returned, with its `id` (`{ "type": "setState", "key": "lastId", "value": "{{result.id}}" }`). A `write` or an `auth:*` action among them is not run, and none runs after a failed write. |
 | `successRedirect` | Optional address the page goes to after a successful write. Written root-relative like a link ([receipt §2.1](receipt.md#21-links)); a runner rewrites it into its router's form ([envelope §3](envelope.md#3-routing-and-links)). It may carry expressions, resolved after the write against the page scope plus `result` — the record the write returned, with its `id`: `"/confirmation?id={{result.id}}"`. An address whose page is an expression is checked like a link from data once resolved; one that does not resolve is not followed. |
 
 ### 4.1 What is sent
@@ -576,8 +576,8 @@ binding.
 ### 4.4 After a write
 
 After a successful write the runtime fetches every source again (the
-`refreshAll` action, §1.2), so a list on the page shows the new record; then,
-then it runs the binding's `onSuccess` actions; then, when `successRedirect` is set, it resolves it (§4) and navigates. A failed
+`refreshAll` action, §1.2), so a list on the page shows the new record;
+then it resolves the binding's `onSuccess` actions (§4) and runs them; then, when `successRedirect` is set, it resolves it (§4) and navigates. A failed
 write refreshes nothing.
 
 **Write-only sources.** A source that is only ever written to is never

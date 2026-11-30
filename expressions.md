@@ -32,7 +32,8 @@ renderer passes them.
 | Data source `query` and `aggregate` | `state` only | §3.4 |
 | The actions of a persistence `behaviors` entry | the page scope **when the event fires** | a `setState` value `"{{state.count + 1}}"` writes the number; see [data-protocol §1.2](data-protocol.md#12-actions) |
 | Receipt `title` | the page scope | see [receipt §1](receipt.md#1-document) |
-| Form binding `successRedirect` | the page scope plus `result`, the record the write returned | see [data-protocol §4](data-protocol.md#4-writes) |
+| Form binding `successRedirect` and `onSuccess` | the page scope plus `result`, the record the write returned, after the write | see [data-protocol §4](data-protocol.md#4-writes) |
+| A `write` action's `onSuccess`: a string that reads `result` | the page scope plus `result`, after the write | every other string is read with the rest of the action; see [data-protocol §1.3](data-protocol.md#13-the-write-action) |
 
 Nothing else is evaluated. In particular a block's `id`, `type`, `style`,
 `states`, `conditionalStates`, `groupStates` and `layout` are taken as written.
