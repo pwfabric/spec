@@ -112,6 +112,7 @@ The members are open; these are the ones readers use:
 | `jsonSchema` | object | SHOULD | The value's **shape**, in the subset below. A runtime applies it before the block renders; a validator checks receipts against it. |
 | `bindable` | boolean | no | `false`: the prop takes a literal only; a `{{…}}` expression in it, at any depth, is not resolved and renders as written, and a validator MAY warn about one ([below](#checking-placed-props)). Absent means bindable. |
 | `copy` | boolean | no | `true`: the prop is words a visitor reads — a label, a heading, an accessible name. They are the app's to write, in its language ([below](#words-a-block-draws)). A copy prop SHOULD have no `default`, or `""`; a validator MAY warn when a placed block shows a non-empty default of one (`BLOCK_DEFAULT_COPY`). |
+| `withChildren` | boolean | no | `false`: the block reads the prop only when the placed block has no `children`. A block with two modes — its own props (a list fed by `items` and field mappings) or its children (a template a `repeat` draws per item, [receipt §2](receipt.md#2-block-node)) — draws the children when it has both, and such a prop then does nothing; a validator MAY warn about one set beside children (`BLOCK_PROP_WITH_CHILDREN`, [below](#checking-placed-props)). Absent: the prop is read either way. |
 | `description` | string | SHOULD | When and how to set the prop: what it changes on screen, and which value to pick when. A composer reads it to choose a value. One or two sentences, not a restatement of `type`. |
 
 A prop whose meaning is clear from its name and `type` (`text`, `disabled`)
@@ -213,6 +214,7 @@ and the codes the reference CLI (`pwf validate`) reports them with, are:
 | `BLOCK_PROP_SHAPE` | The value's JSON type fits, and the rest of its shape does not, as [applying props](#applying-props) reads it: a bound, a length, a pattern, a format, or a member of a nested object or array item. The runtime keeps the value as written ([applying props](#applying-props)). |
 | `BLOCK_PROP_DECLARATION` | On the manifest: a descriptor's `jsonSchema` uses a keyword the [prop shape](#prop-shape) does not read, a `type` that is not a JSON type or a `pattern` that is not a regular expression, or its `default` does not fit it. |
 | `BLOCK_PROP_NOT_BINDABLE` | The prop's descriptor says `bindable: false`, and a string in its value — the value itself or one nested at any depth in a list or object — carries a `{{…}}` expression. It is not resolved: the block shows the braces as written. |
+| `BLOCK_PROP_WITH_CHILDREN` | The prop's descriptor says `withChildren: false`, and the placed block sets it and has `children` (a non-empty list). The block draws its children and ignores the prop: the author keeps the children and removes the prop, or removes the children (and `repeat`) to use it. One finding per block, naming each such prop. |
 | `BLOCK_DEFAULT_COPY` | The prop's descriptor says `copy: true` and gives a non-empty string `default` (or `jsonSchema.default`), and the placed block does not set the prop: the visitor reads a word the app never wrote. |
 
 Each is a **warning**: a runtime still renders the block, ignoring an
