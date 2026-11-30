@@ -199,8 +199,13 @@ that the same pattern applied twice on one page gives unique ids. Declaring
 - a **string** — a description of a `text` slot;
 - an **object** `{ description, type, optional? }` — a typed slot.
   `description` is a non-empty string; `type` is one of the slot types below
-  (default `text`); `optional: true` tells the filler it may give the empty
-  string. An optional slot is still substituted (§4, step 3).
+  (default `text`); `optional: true` tells the filler it may leave the slot
+  out. Left out, a string that is exactly the slot is removed with its
+  member — the object member or the list item that holds it — so the block or
+  the wiring takes its own default, the one the description documents
+  ("left out, the field shows"); inside a longer string the slot becomes the
+  empty string (§4, step 3). A filler may still give the empty string: it is
+  a value like any other.
 
 | Type | Fill with |
 |---|---|
@@ -245,16 +250,21 @@ A host that expands a pattern into a page MUST do the following, in order.
 
 1. **Choose the id prefix** `ID`: a string not used as an id, or as the start
    of one, on the page. It replaces `{{ID}}` everywhere.
-2. **Collect a value for every declared slot.** A slot without a value is an
-   **error**: the host MUST NOT expand the pattern (its token would otherwise
-   reach the page as raw text, or the wire as part of a URL). The empty string
-   is a value.
+2. **Collect a value for every declared slot.** A required slot without a
+   value is an **error**: the host MUST NOT expand the pattern (its token
+   would otherwise reach the page as raw text, or the wire as part of a URL).
+   The empty string is a value. An optional slot (§3.2) may have none.
 3. **Substitute** in every string of `snippet` and of the five wiring members:
    - a string that is **exactly one** slot (`"{{COLUMNS}}"`, `"{{ROWS}}"`) is
      replaced by the filled value **with its JSON type** — a list stays a list,
      a number a number;
    - a slot inside a longer string is replaced by the filled value as text; the
      filled value MUST then be a string, a number or a boolean;
+   - an optional slot with no value: a string that is exactly that slot is
+     removed together with its object member or list item (it MUST NOT be
+     written as `""`: the empty string is a value the filler did not give and
+     the pattern did not choose); inside a longer string the slot is replaced
+     by the empty string;
    - nothing else is touched: lower-case expressions, and text outside the
      tokens, are kept byte for byte.
 4. **Check** that no slot token (`{{[A-Z0-9_]+}}`) is left in the expanded
