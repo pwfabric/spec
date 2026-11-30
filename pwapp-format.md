@@ -752,12 +752,19 @@ producer writes them for a static host and records them in `publish.json`
 (§4), for a host that does not read the static-host files.
 
 **Headers.** Each rule `{ path, headers }` is written into `_headers` after
-every rule of the engine's own (§2.1, §2.2), in the order declared: the
+every rule of the engine's own (§2.1, §2.2), in the order declared, unless
+its path is already written (below): the
 `path` line, then one indented `<name>: <value>` line per header. `path` is
 root-relative to the app, as a link is ([receipt §2.1](receipt.md#21-links));
 `*` matches any run of characters (`/*` is every path, `/docs/*` every path
 under `/docs/`). A host applies every rule that matches a path and adds each
 header the rule sets.
+
+A producer writes each path once: some static hosts apply only one block
+per path. An app's rule for a path the producer already writes (`/*`) is
+merged into that block, its lines after the producer's; two app rules for
+one path are merged the same way, in the order declared. When both set the
+same header, it is written once: the producer's, else the earlier rule's.
 
 An app's rule adds headers; it never takes back or replaces the engine's:
 
