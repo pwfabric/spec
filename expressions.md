@@ -235,7 +235,7 @@ currency code — fails the expression.
 | `floor(n)`, `ceil(n)`, `abs(n)` | as `Math.floor`, `Math.ceil`, `Math.abs` |
 | `min(a, b, …)`, `max(a, b, …)` | the smallest and the largest number |
 | `pages(total, size)` | `ceil(total / size)`; `0` when either is missing, not a number, zero or negative |
-| `sumBy(list, field?)` | the sum of `field` over the elements (of the elements themselves without `field`); values that are not numbers are skipped; `0` for a non-list |
+| `sumBy(list, field?, whereField?, whereValue?)` | the sum of `field` over the elements (of the elements themselves without `field`); values that are not numbers are skipped; `0` for a non-list. With `whereField` and `whereValue`, only the elements whose `whereField` equals `whereValue` (as `find` compares) count, and none does when `whereValue` is `undefined`, `null` or `""`: a basket's units of one variant, `{{sumBy(state.cart, 'qty', 'variant', state.variant)}}` |
 | `groupCount(list, field)` | an object: each value of `field` → how many elements carry it; a missing or empty value counts as `"unknown"` |
 | `pluck(list, field)` | the `field` of every element, in order (`undefined` for an element without it); `[]` for a non-list. With `join` and `sumBy` a basket writes as one record: `{{join(pluck(state.cart, 'label'), '; ')}}`, `{{sumBy(state.cart, 'total')}}` |
 | `first(list)`, `last(list)` | the first and the last element; `undefined` for a non-list |
@@ -291,7 +291,8 @@ methods. There are no functions as values, so list methods that take one
 (`map`, `filter`, `find`) do not exist; filtering and sorting belong to the
 source's `query` (see [data-protocol §3](data-protocol.md#3-query-language)),
 picking one element to the helper `find`, one field of every element to
-`pluck`, and folding to the helpers `sumBy` and `groupCount`.
+`pluck`, and folding to the helpers `sumBy` (over the elements one field
+matches, with its match arguments) and `groupCount`.
 
 ## Conformance
 
