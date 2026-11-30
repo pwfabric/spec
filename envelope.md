@@ -203,7 +203,7 @@ by declaring them in `scripts`. Each entry:
 | `key` | yes | The script's name in the app (`visits`), lower-case words joined by `-`; unique among the app's scripts. |
 | `src` | yes | The script's absolute `https` address on an exact origin: a lower-case host or a bracketed IPv6 address, an optional port, then the path — no userinfo, no wildcard. |
 | `integrity` | no | Its Subresource Integrity (`sha384-<base64>`). With it the browser refuses bytes that differ; without it the script is trusted by its origin alone. |
-| `origins` | no | The further origins it reaches, by directive: `script` (scripts it loads in turn — `src`'s own origin is allowed without being listed), `connect` and `img`. Exact origins, written and checked as a block's ([block-manifest, `origins`](block-manifest.md#origins)): never a wildcard. |
+| `origins` | no | The further origins it reaches, by directive: `script` (scripts it loads in turn — `src`'s own origin is allowed without being listed), `connect`, `img` and `frame` (an iframe it adds, `frame-src`). Exact origins, written and checked as a block's ([block-manifest, `origins`](block-manifest.md#origins)): never a wildcard. |
 | `consent` | yes | The consent category it waits for (`analytics`, `support`): a lower-case name the app chooses. |
 
 The format names no provider: a script is an address and the origins it
@@ -213,7 +213,7 @@ validated; a producer checks it again when it computes the policy. What the
 app's policy allows for it is
 [pwapp-format §2.1](pwapp-format.md#21-content-security-policy): `src`'s
 origin and `origins.script` in `script-src`, `origins.connect` in
-`connect-src`, `origins.img` in `img-src`. A producer that finds an entry of
+`connect-src`, `origins.img` in `img-src`, `origins.frame` in `frame-src`. A producer that finds an entry of
 `app/plan.json` `scripts` that breaks these rules drops it and reports an
 error (the reference CLI: `PLAN_SCRIPT_INVALID`). A script that needs an inline
 script, `eval` or an origin it does not declare is refused by the browser,

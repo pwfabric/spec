@@ -10,7 +10,7 @@
       "key": "visits",
       "src": "https://stats.example.net/v2/visits.js",
       "origins": {
-        "frame": [
+        "media": [
           "https://collect.example.net"
         ]
       },
