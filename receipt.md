@@ -175,7 +175,7 @@ resolved there ([pwapp-format §2.5](pwapp-format.md#25-static-first-paint)).
 The `platform/persistence` configuration (data sources, initial state,
 behaviours) is specified in [data-protocol](data-protocol.md). The
 `platform/entities` configuration carries `formBindings`
-(`{ formId, sourceId, method?, statusKeys?, successRedirect? }[]`; see
+(`{ formId, sourceId, method?, statusKeys?, onSuccess?, successRedirect? }[]`; see
 [data-protocol §4](data-protocol.md#4-writes)).
 
 ## 4. The layout

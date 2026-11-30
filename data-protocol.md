@@ -50,7 +50,7 @@ A receipt binds `platform/persistence` with:
 | `sessionState` | `string[]` — the state keys that live in the visitor's session, shared by the app's pages: a basket filled on a product page and read on the cart and checkout pages. Each is seeded from the session when the page opens and, whenever it changes, written back there. Any JSON value is kept, a list or an object too; `null` removes the key. Every page that declares the same key reads and writes one value; a page that does not declare it neither reads nor changes it ([envelope §4](envelope.md#4-per-page)). Keys not listed are never kept. |
 
 Unknown members are carried. The `platform/entities` capability binds form
-writes: `formBindings: { formId, sourceId, method?, statusKeys?, successRedirect? }[]` —
+writes: `formBindings: { formId, sourceId, method?, statusKeys?, onSuccess?, successRedirect? }[]` —
 the form named by `formId` submits through the source named by `sourceId` (§4).
 
 ### 1.1 Page state
@@ -466,6 +466,7 @@ A form writes through a **form binding** of the `platform/entities` capability:
 | `sourceId` | The data source the record is written to; it MUST be declared on the same page (§2). |
 | `method` | `POST` (default), `PUT` or `PATCH` — the write verb, whatever the source's own `method` says (§4.3). |
 | `statusKeys` | Optional page-state keys the write drives (§4.2). |
+| `onSuccess` | Optional page actions (§1.2) run in order after a successful write, before `successRedirect`: `[{ "type": "setState", "key": "cart", "value": [] }]` empties a basket the order was written from. Run as written; a link that needs the written record belongs in `successRedirect`. A `write` or an `auth:*` action among them is not run, and none runs after a failed write. |
 | `successRedirect` | Optional address the page goes to after a successful write. Written root-relative like a link ([receipt §2.1](receipt.md#21-links)); a runner rewrites it into its router's form ([envelope §3](envelope.md#3-routing-and-links)). It may carry expressions, resolved after the write against the page scope plus `result` — the record the write returned, with its `id`: `"/confirmation?id={{result.id}}"`. An address whose page is an expression is checked like a link from data once resolved; one that does not resolve is not followed. |
 
 ### 4.1 What is sent
@@ -576,7 +577,7 @@ binding.
 
 After a successful write the runtime fetches every source again (the
 `refreshAll` action, §1.2), so a list on the page shows the new record; then,
-when `successRedirect` is set, it resolves it (§4) and navigates. A failed
+then it runs the binding's `onSuccess` actions; then, when `successRedirect` is set, it resolves it (§4) and navigates. A failed
 write refreshes nothing.
 
 **Write-only sources.** A source that is only ever written to is never

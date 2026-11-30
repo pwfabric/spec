@@ -99,7 +99,7 @@ members it does not know unchanged.
 | `initialState` | object | §2.2 | normative | Every page-state key the pattern reads or writes, seeded ([data-protocol §1.1](data-protocol.md#11-page-state)). |
 | `sessionState` | string[] | §2.2 | normative | The state keys the pattern keeps in the visitor's session across the app's pages — a basket ([data-protocol §1](data-protocol.md#1-declaring-data)). Each is also seeded in `initialState`. |
 | `behaviors` | behavior[] | §2.2 | normative | `{ id, event, targetBlockId?, actions[] }` ([data-protocol §1](data-protocol.md#1-declaring-data)). |
-| `formBindings` | form binding[] | §2.2 | normative | `{ formId, sourceId, method?, statusKeys?, successRedirect? }` ([data-protocol §4](data-protocol.md#4-writes)). |
+| `formBindings` | form binding[] | §2.2 | normative | `{ formId, sourceId, method?, statusKeys?, onSuccess?, successRedirect? }` ([data-protocol §4](data-protocol.md#4-writes)). |
 | `requires` | `{ connectors?: string[] }` | no | normative | Every connection name the pattern's sources name (§4, step 8). |
 | `body` | `flow` · `grid` · `dense` · `split` · `any` | bands, shells | normative | The body arrangement a band belongs to, or a shell's own (§2.1). |
 | `chrome` | `topbar` · `rail` · `bottombar` · `composite` · `none` | shells | normative | A shell's persistent navigation (§2.1). |
