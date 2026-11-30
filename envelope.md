@@ -203,7 +203,7 @@ by declaring them in `scripts`. Each entry:
 | `key` | yes | The script's name in the app (`visits`), lower-case words joined by `-`; unique among the app's scripts. |
 | `src` | yes | The script's absolute `https` address on an exact origin: a lower-case host or a bracketed IPv6 address, an optional port, then the path — no userinfo, no wildcard. |
 | `integrity` | no | Its Subresource Integrity (`sha384-<base64>`). With it the browser refuses bytes that differ; without it the script is trusted by its origin alone. |
-| `origins` | no | The further origins it reaches, by directive: `script` (scripts it loads in turn — `src`'s own origin is allowed without being listed), `connect`, `img` and `frame` (an iframe it adds, `frame-src`). Exact origins, written and checked as a block's ([block-manifest, `origins`](block-manifest.md#origins)): never a wildcard. |
+| `origins` | no | The further origins it reaches, by directive: `script` (scripts it loads in turn — `src`'s own origin is allowed without being listed), `connect`, `img` and `frame` (an iframe it adds, `frame-src`). Origins, written and checked as a block's ([block-manifest, `origins`](block-manifest.md#origins)): a `script` origin is exact, never a wildcard; a `connect`, `img` or `frame` origin may start its host with `*.` (`https://*.example.com`). |
 | `consent` | yes | The consent category it waits for (`analytics`, `support`): a lower-case name the app chooses. |
 
 The format names no provider: a script is an address and the origins it

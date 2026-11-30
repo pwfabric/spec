@@ -313,7 +313,10 @@ paths. Under `'none'` there, an app's own embed was a blank box.
 
 *Placed blocks' origins* are the `definition.origins` of every block type a
 page of the app places ([block-manifest, `origins`](block-manifest.md#origins)),
-each added to the directive it names. A block that a pinned pack carries but
+each added to the directive it names. An origin is exact or, in any
+directive but `script-src`, starts its host with the wildcard `*.`
+(`https://*.tile.openstreetmap.org`); either is written into the policy as
+declared. A block that a pinned pack carries but
 no page places adds nothing.
 
 An origin that cannot be known at publish time — a template whose `config`

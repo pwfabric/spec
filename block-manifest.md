@@ -381,14 +381,23 @@ module, and a host MAY refuse or flag a block that declares it. `script`
 never allows inline script or `eval`: only `<script src>` and module
 imports from the listed origins.
 
-Each entry is an **exact origin**: `http` or `https`, the host in lower case,
+Each entry is an **origin**: `http` or `https`, the host in lower case,
 an optional port, and nothing after it. It must equal its own URL origin, so
 `https://www.openstreetmap.org` is valid and
 `https://www.openstreetmap.org/`, `https://www.openstreetmap.org/export`,
-`https://*.openstreetmap.org`, `https://example.com:443` and `*` are not — in
-`script` as in every other member. A reader
-refuses a manifest whose `origins` breaks this rule. The reference reader
-reports it with the code `BLOCK_ORIGIN_INVALID`.
+`https://example.com:443` and `*` are not.
+
+An entry of `connect`, `frame`, `img`, `media` or `style` may start its host
+with the CSP wildcard `*.`: `https://*.tile.openstreetmap.org` allows every
+subdomain of `tile.openstreetmap.org` (not `tile.openstreetmap.org` itself).
+What follows `*.` is a domain of at least two labels, not an IP address.
+`*` alone, a wildcard anywhere else (`https://tile.*.org`,
+`https://*.*.example.com`) and a wildcard on a top-level domain
+(`https://*.org`) are not allowed. A `script` entry is exact, never a
+wildcard: any subdomain could serve code the page runs.
+
+A reader refuses a manifest whose `origins` breaks these rules. The
+reference reader reports it with the code `BLOCK_ORIGIN_INVALID`.
 
 A producer adds the declared origins of every block type a page of the app
 places. Blocks that a pinned pack only installs add nothing.
@@ -433,10 +442,13 @@ is still checked as a link from data ([receipt §2.1](receipt.md#21-links)).
   dependencies.
 - `definition.messages` ids SHOULD be unique within a manifest.
 - `definition.tokens` names MUST be unique within a manifest, and each `default` SHOULD be a value of its `type`.
-- Each `definition.origins` entry MUST equal its own URL origin
-  ([`origins`](#origins)). The JSON Schema checks the form with a pattern. It
-  cannot catch a default port (`https://example.com:443`), which the URL
-  origin drops, so the reference reader refuses that one.
+- Each `definition.origins` entry MUST equal its own URL origin, after a
+  leading `*.` where one is allowed ([`origins`](#origins)). The JSON Schema
+  checks the form with a pattern: `script` takes exact origins only, the
+  other members also take a `*.` host wildcard. The pattern cannot catch a
+  default port (`https://example.com:443`), which the URL origin drops, or
+  an IP-like host after `*.` (`https://*.10.0.0.1`), so the reference reader
+  refuses those.
 
 ## Resolving a block type
 

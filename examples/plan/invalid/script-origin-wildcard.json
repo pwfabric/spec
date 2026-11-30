@@ -20,7 +20,7 @@
       "key": "visits",
       "src": "https://stats.example.net/v2/visits.js",
       "origins": {
-        "connect": [
+        "script": [
           "https://*.example.net"
         ]
       },
