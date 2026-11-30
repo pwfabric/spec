@@ -537,7 +537,9 @@ For each route, a runner:
    page's address (§3), removed for the not-found page and for an app that
    declares no `origin` (under hash routing every page is the one document,
    which keeps the canonical address its producer wrote,
-   [pwapp-format §2.4](pwapp-format.md#24-search-engines));
+   [pwapp-format §2.4](pwapp-format.md#24-search-engines)); and
+   `<meta name="robots" content="noindex">` for its own not-found page and
+   a page whose receipt says `noindex: true`, removed for every other page;
 8. renders the receipt with the renderer, passing the block manifest, the
    page's own appearance when the receipt carries one (the producer resolved
    it to the whole configuration the page wears,

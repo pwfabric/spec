@@ -424,7 +424,9 @@ page is — the same values the runner keeps on every page it draws
   in an app with `locales`, one `og:locale:alternate` per other locale;
 - `twitter:card`: `summary_large_image` when the document has an `og:image`,
   else `summary`;
-- `404.html` carries `<meta name="robots" content="noindex">`;
+- `404.html` carries `<meta name="robots" content="noindex">`, and so does
+  the document of a page whose receipt says `noindex: true`
+  ([receipt §1](receipt.md#1-document)), in every locale;
 - in an app with `locales`, when it declares its `origin`: one
   `<link rel="alternate" hreflang="<lang>" href="…">` per locale, the page's
   address in that locale from the address table, and
@@ -446,19 +448,23 @@ when the app declares its `origin` and does not require sign-in: one `<url>`
 per document's canonical address — every route under path routing, the base
 under hash routing — except a record page (a page with a
 `notFoundWhenEmpty` source, [data-protocol §2](data-protocol.md#2-data-sources)),
-which names no page without its record. In an app with `locales` the
+which names no page without its record, and except a page whose receipt says
+`noindex: true` ([receipt §1](receipt.md#1-document)), in any locale. In an app with `locales` the
 sitemap is one file with one `<url>` per page per locale, each carrying an
 `<xhtml:link rel="alternate" hreflang="<lang>" href="…"/>` for every locale
 and one for `x-default` (the default locale's address), the `xhtml`
-namespace (`http://www.w3.org/1999/xhtml`) declared on `<urlset>`. There is
-one `robots.txt` for all locales.
+namespace (`http://www.w3.org/1999/xhtml`) declared on `<urlset>`. A page
+that is `noindex` in one locale is not named as an alternate of the same
+page in another locale, nor as its `x-default` when that locale is the
+default. There is one `robots.txt` for all locales.
 
 #### 2.4.1 `llms.txt` and `llms-full.txt`
 
 A path-routed build (`path`, `auto`) of an app that declares its `origin` and
 does not require sign-in MAY carry two files for a language model, after the
 [llms.txt](https://llmstxt.org) proposal; a producer that writes one SHOULD
-write both. They list the same pages as `sitemap.xml`, in the app's
+write both. They list the same pages as `sitemap.xml` (no `noindex` page,
+in any locale), in the app's
 **navigation order**: the entry page first, then each page
 `navigation.json` links to (`surfaceKey`, or a root-relative `href`), in
 document order, then every other page in `surfaceOrder` order. A page's
