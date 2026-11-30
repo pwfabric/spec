@@ -235,6 +235,11 @@ way ([envelope §4](envelope.md#4-per-page)), before anything else reads it:
    is kept, the layout's copy of that id is dropped from the assembled page,
    and a validator reports it as an error (the reference CLI:
    `SOURCE_ID_DUPLICATE`).
+5. A layout's one top-level block that holds the page slot is drawn at the
+   viewport width unless it states a `widthScope` (in its `layout`). Its
+   children — the main column, the footer — set their own widths. A layout
+   with more than one top-level block, or with the slot itself at the top
+   level, has no such block.
 
 The assembled page is what the rest of the format sees: query seeding and
 link rewriting (envelope §3–§4), the navbar filled from `navigation.json`
