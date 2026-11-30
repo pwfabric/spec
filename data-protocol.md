@@ -47,7 +47,7 @@ A receipt binds `platform/persistence` with:
 | `initialState` | Initial page state, read as `{{state.<key>}}`. A runner may seed it from the address (see [envelope §4](envelope.md#4-per-page)). |
 | `urlState` | `string[]` — the state keys that live in the page's address. Each is seeded from the address and, whenever it changes, written back there replacing the history entry, so a reload or a shared link keeps it ([envelope §4](envelope.md#4-per-page)). A value that is `''` or `null` removes the key; a list or an object is not written. Keys not listed are never written to the address. |
 | `behaviors` | `{ id, event, targetBlockId?, actions[] }` — when `event` fires (optionally only from that block), run the actions (§1.2) in order. A `targetBlockId` that names a template block inside a `repeat` hears every copy of it (`<id>--<index>`, see [expressions §5](expressions.md#5-repeat)); a copy's id names that copy only. Events are written `block:click` (colon form); a runtime also accepts the dotted form `block.click`. A behavior's actions are resolved as expressions when the event fires, against the page scope at that moment ([expressions §1](expressions.md#1-where-expressions-are-read)): `{ "type": "navigate", "url": "/dish?id={{state.dish}}" }` goes to that dish. |
-| `defaultCacheTtl`, `maxRetries`, `timeout`, `persistenceEnabled`, `storageKey` | Runtime tuning. |
+| `sessionState` | `string[]` — the state keys that live in the visitor's session, shared by the app's pages: a basket filled on a product page and read on the cart and checkout pages. Each is seeded from the session when the page opens and, whenever it changes, written back there. Any JSON value is kept, a list or an object too; `null` removes the key. Every page that declares the same key reads and writes one value; a page that does not declare it neither reads nor changes it ([envelope §4](envelope.md#4-per-page)). Keys not listed are never kept. |
 
 Unknown members are carried. The `platform/entities` capability binds form
 writes: `formBindings: { formId, sourceId, method?, statusKeys?, successRedirect? }[]` —
@@ -134,12 +134,14 @@ An action is one of:
 | Action | Effect |
 |---|---|
 | `{ "type": "setState", "key": k, "value": v }` | Writes `v` to `state.<k>`. |
+| `{ "type": "addToState", "key": k, "value": v }` | Appends `v` to the list at `state.<k>`; a key that holds no list starts one. `v` may be an object whose members are expressions — `{ "product": "{{product.id}}", "qty": "{{state.qty}}" }` — resolved like the rest of the action. |
+| `{ "type": "removeFromState", "key": k, "index": i }` | Removes the element at index `i` (a whole number, or its numeral: a row's `{{index}}`) from the list at `state.<k>`. An index outside the list changes nothing. |
 | `{ "type": "refresh", "sourceId": id }` | Fetches that source again. |
 | `{ "type": "refreshAll" }` | Fetches every source again. |
 | `{ "type": "showBlock", "blockId": id }` | Shows that block (§1.1, `__show:`). |
 | `{ "type": "hideBlock", "blockId": id }` | Hides that block. |
 | `{ "type": "navigate", "url": u }` | Goes to `u`. Only a relative URL or an `http(s)` URL is followed; any other scheme is refused. A root-relative `u` is an app link: a runner rewrites it into its router's form ([envelope §3](envelope.md#3-routing-and-links)). A `u` whose page is an expression (`{{item.url}}`) is checked like a link from data ([receipt §2.1](receipt.md#21-links)) once resolved. A host MAY handle the navigation in place first. |
-| `{ "type": "write", "sourceId": id, "op": o, "id"?: r, "values"?: {…}, "statusKeys"?: {…} }` | Creates, updates or deletes one record of that source (§1.3). |
+| `{ "type": "write", "sourceId": id, "op": o, "id"?: r, "values"?: {…}, "statusKeys"?: {…}, "onSuccess"?: […] }` | Creates, updates or deletes one record of that source (§1.3). |
 | `{ "type": "auth:signIn", "method"?: m }` | Asks the host to sign the visitor in — by `m`, or the host's choice ([session-protocol §6](session-protocol.md#6-identity-on-the-page)). |
 | `{ "type": "auth:register", "method"?: m }` | Asks the host to make the visitor an account. |
 | `{ "type": "auth:signOut" }` | Asks the host to sign the visitor out. |
@@ -192,6 +194,7 @@ run actions. It still reports the events to its host.
 | `id` | The record an `update` or a `delete` names (a string, or a number written as one). REQUIRED for those two; ignored by `create`. |
 | `values` | The fields a `create` or an `update` sends, as the JSON body. An `update` sends only these (a partial record). |
 | `statusKeys` | Optional page-state keys the write drives, exactly as a form binding's (§4.2). |
+| `onSuccess` | Optional page actions (§1.2) run in order once the write has succeeded and every source has been fetched again; never after a failed write. A `write` or an `auth:*` action among them is not run. Resolved with the rest of the action. |
 
 The action is resolved like the rest of its block's props (a block's `action`)
 or when its event fires (a behavior's), so `id` and `values` may be expressions:
@@ -210,7 +213,9 @@ A refusal is a failed write.
 **After the write.** A successful write fetches every source again (the
 `refreshAll` action), so a like count, a saved reply or a removed row shows what
 the server now holds. A failed write fetches nothing. An `update` or a `delete`
-without an `id` does not write; it fails at once.
+without an `id` does not write; it fails at once. Then `onSuccess` runs: a
+checkout writes the basket as one record and only then empties it and goes on —
+`"onSuccess": [{ "type": "setState", "key": "cart", "value": [] }, { "type": "navigate", "url": "/thanks" }]`.
 
 A `write` action names its source to write it, not to read it: it does not make
 a write-only source read (§4.4).

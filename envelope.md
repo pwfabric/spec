@@ -577,6 +577,18 @@ the runner, keeping the page and the anchor and firing no navigation:
 A runner MUST NOT write the selection or `urlState` to `location.search` in
 hash mode: there it sits beside the route, where the page cannot read it.
 
+**The visitor's session.** The keys a page declares in `sessionState`
+([data-protocol §1](data-protocol.md#1-declaring-data)) are kept for the
+visitor across the app's pages. A runner keeps them in the tab's
+`sessionStorage` under `pwapp_state:<appId>`, one JSON object for the app:
+closing the tab ends it, and nothing is sent anywhere. When a page opens, the
+stored value of each key it declares is merged into its `initialState`, under
+the address's seed (a shared link wins); whenever one of those keys changes,
+it is written back. A runner keeps at most 64 000 characters of JSON per app
+and drops a write past that. Storage the browser refuses leaves the page
+working without it. The first frame a build draws (pwapp-format §2.5) is the
+same for every visitor and reads no session.
+
 **Per-app storage.** A runner keys browser storage by `appId` = `project.id`,
 else `project.title`, else `"app"`. Two apps on one origin SHOULD therefore
 carry distinct ids.
