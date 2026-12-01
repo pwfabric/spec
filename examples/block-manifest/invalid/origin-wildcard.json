@@ -20,7 +20,7 @@
     "canHaveChildren": false,
     "origins": {
       "img": [
-        "https://*.tile.openstreetmap.org"
+        "https://*.org"
       ]
     }
   },

@@ -148,7 +148,7 @@
             "pattern": "^sha(?:256|384|512)-[A-Za-z0-9+/]+={0,2}$"
           },
           "origins": {
-            "description": "The further origins the script reaches, by directive: exact origins, as a block's origins.",
+            "description": "The further origins the script reaches, by directive, as a block's origins: script origins are exact; connect, img and frame origins may start the host with the wildcard *. (https://*.example.com, a domain of at least two labels). The pattern cannot refuse an IP-like host after *.; a reader does.",
             "type": "object",
             "properties": {
               "script": {
@@ -164,7 +164,7 @@
                 "type": "array",
                 "items": {
                   "type": "string",
-                  "pattern": "^https?://(?:[a-z0-9-]+(?:\\.[a-z0-9-]+)*|\\[[0-9a-f:.]+\\])(?::[0-9]{1,5})?$"
+                  "pattern": "^https?://(?:\\*\\.[a-z0-9-]+(?:\\.[a-z0-9-]+)+|[a-z0-9-]+(?:\\.[a-z0-9-]+)*|\\[[0-9a-f:.]+\\])(?::[0-9]{1,5})?$"
                 }
               },
               "img": {
@@ -172,7 +172,15 @@
                 "type": "array",
                 "items": {
                   "type": "string",
-                  "pattern": "^https?://(?:[a-z0-9-]+(?:\\.[a-z0-9-]+)*|\\[[0-9a-f:.]+\\])(?::[0-9]{1,5})?$"
+                  "pattern": "^https?://(?:\\*\\.[a-z0-9-]+(?:\\.[a-z0-9-]+)+|[a-z0-9-]+(?:\\.[a-z0-9-]+)*|\\[[0-9a-f:.]+\\])(?::[0-9]{1,5})?$"
+                }
+              },
+              "frame": {
+                "description": "Added to frame-src: an iframe the script adds.",
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "^https?://(?:\\*\\.[a-z0-9-]+(?:\\.[a-z0-9-]+)+|[a-z0-9-]+(?:\\.[a-z0-9-]+)*|\\[[0-9a-f:.]+\\])(?::[0-9]{1,5})?$"
                 }
               }
             },

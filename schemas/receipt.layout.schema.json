@@ -40,7 +40,8 @@
     "description": false,
     "appearance": false,
     "layout": false,
-    "path": false
+    "path": false,
+    "noindex": false
   },
   "required": [
     "blocks"

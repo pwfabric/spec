@@ -296,7 +296,7 @@ both enforces both; the browser then reports one violation per policy.
 | `script-src` | `'self' blob:`, the import map's `'sha256-…'`, the page-hints script's, the colour-scheme script's when the shell carries one ([appearance §4.1](appearance.md#41-the-visitors-choice)) and, with a static first paint, the first-paint script's; plus placed blocks' `script` origins and the app's scripts' origins | Runtime files are on the app's origin; block and engine modules are verified (§5) and imported from `blob:` URLs; the import map and the first-paint script (§2.5) are the inline scripts. A block that loads a library from another origin declares it ([block-manifest, `origins`](block-manifest.md#origins)). The app's scripts ([envelope §2.2](envelope.md#22-scripts-and-consent)): each `src`'s origin and its `origins.script`. |
 | `style-src` | `'self' 'unsafe-inline'`, plus placed blocks' `style` origins | The renderer draws `<style>` elements at run time (per-page base, visibility, state, responsive and dark-theme rules) and blocks set `style` attributes; neither can be hashed ahead of time. |
 | `img-src`, `media-src` | `'self' data: blob:`, plus media origins, placed blocks' `img` / `media` origins, and in `img-src` only the app's scripts' `origins.img` and the favicon's origin when it is another origin's | Media origins: `publish.json` `media[]` and absolute URLs in receipt props other than links (`href`, `…Href`, `link`, `url`, `to`). |
-| `frame-src` | media origins and placed blocks' `frame` origins, and `'self'` when a page frames a document of the app's own media, when there are any | Embeds name their address in a prop; a block that builds its embed address declares the origin. A page frames its own media when a block prop other than a link holds `pwpack/media/<file>` ending in `.pdf` or `.txt` (`./` or `/` before it names the same file); an image, a sound or a video is not framed, and neither is the app's own `.html` / `.htm` — same-origin HTML in a frame runs as the app, so it never opens `frame-src 'self'`. |
+| `frame-src` | media origins, placed blocks' `frame` origins and the app's scripts' `origins.frame`, and `'self'` when a page frames a document of the app's own media, when there are any | Embeds name their address in a prop; a block that builds its embed address declares the origin. A page frames its own media when a block prop other than a link holds `pwpack/media/<file>` ending in `.pdf` or `.txt` (`./` or `/` before it names the same file); an image, a sound or a video is not framed, and neither is the app's own `.html` / `.htm` — same-origin HTML in a frame runs as the app, so it never opens `frame-src 'self'`. |
 | `font-src` | `'self'` only | Fonts are the app's own files (§2.3). No font origin is added, and a block cannot declare one ([block-manifest, `origins`](block-manifest.md#origins)): a block that needs a face ships it in the app's `media/fonts/`. |
 | `connect-src` | `'self'`, plus every origin the app's data and sign-in reach | Absolute `rest` endpoints in receipts; declared engines' `host` resolved with the connection's `config` ([connector-manifest §3.1](connector-manifest.md#31-templates)); the addresses of the envelope `auth.json` and an external issuer; placed blocks' `connect` origins; the app's scripts' `origins.connect`. |
 | `base-uri` | `'self'` | A host injects `<base href>` for path routing (§2); `'none'` would make the browser ignore it. |
@@ -313,7 +313,10 @@ paths. Under `'none'` there, an app's own embed was a blank box.
 
 *Placed blocks' origins* are the `definition.origins` of every block type a
 page of the app places ([block-manifest, `origins`](block-manifest.md#origins)),
-each added to the directive it names. A block that a pinned pack carries but
+each added to the directive it names. An origin is exact or, in any
+directive but `script-src`, starts its host with the wildcard `*.`
+(`https://*.tile.openstreetmap.org`); either is written into the policy as
+declared. A block that a pinned pack carries but
 no page places adds nothing.
 
 An origin that cannot be known at publish time — a template whose `config`
@@ -424,7 +427,9 @@ page is — the same values the runner keeps on every page it draws
   in an app with `locales`, one `og:locale:alternate` per other locale;
 - `twitter:card`: `summary_large_image` when the document has an `og:image`,
   else `summary`;
-- `404.html` carries `<meta name="robots" content="noindex">`;
+- `404.html` carries `<meta name="robots" content="noindex">`, and so does
+  the document of a page whose receipt says `noindex: true`
+  ([receipt §1](receipt.md#1-document)), in every locale;
 - in an app with `locales`, when it declares its `origin`: one
   `<link rel="alternate" hreflang="<lang>" href="…">` per locale, the page's
   address in that locale from the address table, and
@@ -446,19 +451,23 @@ when the app declares its `origin` and does not require sign-in: one `<url>`
 per document's canonical address — every route under path routing, the base
 under hash routing — except a record page (a page with a
 `notFoundWhenEmpty` source, [data-protocol §2](data-protocol.md#2-data-sources)),
-which names no page without its record. In an app with `locales` the
+which names no page without its record, and except a page whose receipt says
+`noindex: true` ([receipt §1](receipt.md#1-document)), in any locale. In an app with `locales` the
 sitemap is one file with one `<url>` per page per locale, each carrying an
 `<xhtml:link rel="alternate" hreflang="<lang>" href="…"/>` for every locale
 and one for `x-default` (the default locale's address), the `xhtml`
-namespace (`http://www.w3.org/1999/xhtml`) declared on `<urlset>`. There is
-one `robots.txt` for all locales.
+namespace (`http://www.w3.org/1999/xhtml`) declared on `<urlset>`. A page
+that is `noindex` in one locale is not named as an alternate of the same
+page in another locale, nor as its `x-default` when that locale is the
+default. There is one `robots.txt` for all locales.
 
 #### 2.4.1 `llms.txt` and `llms-full.txt`
 
 A path-routed build (`path`, `auto`) of an app that declares its `origin` and
 does not require sign-in MAY carry two files for a language model, after the
 [llms.txt](https://llmstxt.org) proposal; a producer that writes one SHOULD
-write both. They list the same pages as `sitemap.xml`, in the app's
+write both. They list the same pages as `sitemap.xml` (no `noindex` page,
+in any locale), in the app's
 **navigation order**: the entry page first, then each page
 `navigation.json` links to (`surfaceKey`, or a root-relative `href`), in
 document order, then every other page in `surfaceOrder` order. A page's
@@ -746,12 +755,19 @@ producer writes them for a static host and records them in `publish.json`
 (§4), for a host that does not read the static-host files.
 
 **Headers.** Each rule `{ path, headers }` is written into `_headers` after
-every rule of the engine's own (§2.1, §2.2), in the order declared: the
+every rule of the engine's own (§2.1, §2.2), in the order declared, unless
+its path is already written (below): the
 `path` line, then one indented `<name>: <value>` line per header. `path` is
 root-relative to the app, as a link is ([receipt §2.1](receipt.md#21-links));
 `*` matches any run of characters (`/*` is every path, `/docs/*` every path
 under `/docs/`). A host applies every rule that matches a path and adds each
 header the rule sets.
+
+A producer writes each path once: some static hosts apply only one block
+per path. An app's rule for a path the producer already writes (`/*`) is
+merged into that block, its lines after the producer's; two app rules for
+one path are merged the same way, in the order declared. When both set the
+same header, it is written once: the producer's, else the earlier rule's.
 
 An app's rule adds headers; it never takes back or replaces the engine's:
 

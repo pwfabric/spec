@@ -39,6 +39,9 @@
         ],
         "connect": [
           "https://api.widgets.example.org"
+        ],
+        "frame": [
+          "https://chat.widgets.example.org"
         ]
       },
       "consent": "support"

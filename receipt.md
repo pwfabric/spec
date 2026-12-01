@@ -50,6 +50,7 @@ one capability-entry shape are settled.
 | `description` | string | no | The page in a sentence: the document's `<meta name="description">` while it is shown ([envelope §4](envelope.md#4-per-page)). It may carry expressions like `title`; until it resolves to text the app's description stands in, never the template. |
 | `path` | `{ <lang>: segment path }` | no | The page's address per locale in an app with `locales` ([envelope §2.3](envelope.md#23-locales)): segments of lower-case words joined by `/` (`preise`, `docs/einfuehrung`). A locale it does not name uses the page key. The entry page has none; a layout has none. |
 | `layout` | boolean | no | `false`: the page is drawn without the app's layout (§4) — a full-bleed landing page, a sign-in screen. Absent or `true`: the layout wraps it. |
+| `noindex` | boolean | no | `true`: the page is kept out of search results. Its built document carries `<meta name="robots" content="noindex">`, as the not-found page's does, and so does the document while a runner draws the page ([envelope §4](envelope.md#4-per-page)); the page is not listed in `sitemap.xml`, `llms.txt` or `llms-full.txt` ([pwapp-format §2.4](pwapp-format.md#24-search-engines)). A locale's receipt that does not state `noindex` takes the page's base receipt's value; an explicit value in the locale's receipt stands. Absent or `false`: the page is indexed as usual. |
 | `knowledge` | object | no | Authoring information: what the page is for, the patterns it exercises (`patternsExercised`), … It stays in the app's source: a producer MUST NOT serve it (the receipts of a delivered app, [envelope](envelope.md) `surfaces/`, carry no `knowledge`), and no runner reads it. |
 | `tags`, `readme`, `intent`, … | | no | Catalogue metadata. A renderer MUST ignore members it does not use; a producer MAY write them. |
 
@@ -209,7 +210,7 @@ reserved for the format: no block manifest names a type that starts with it
 
 **What a layout carries.** `blocks`, and `capabilities` — the data and state
 its blocks read (a navbar's links from a source). A layout has no `title`,
-`titleTemplate`, `description`, `appearance`, `layout` or `path` of its own: those
+`titleTemplate`, `description`, `appearance`, `layout`, `path` or `noindex` of its own: those
 belong to the page (the layout's blocks wear the page's appearance), and the
 schema refuses them; a validator reports a layout that carries one as an
 error (`APP_LAYOUT_INVALID`, [pwpack-format §Codes](pwpack-format.md#codes)).
@@ -234,6 +235,11 @@ way ([envelope §4](envelope.md#4-per-page)), before anything else reads it:
    is kept, the layout's copy of that id is dropped from the assembled page,
    and a validator reports it as an error (the reference CLI:
    `SOURCE_ID_DUPLICATE`).
+5. A layout's one top-level block that holds the page slot is drawn at the
+   viewport width unless it states a `widthScope` (in its `layout`). Its
+   children — the main column, the footer — set their own widths. A layout
+   with more than one top-level block, or with the slot itself at the top
+   level, has no such block.
 
 The assembled page is what the rest of the format sees: query seeding and
 link rewriting (envelope §3–§4), the navbar filled from `navigation.json`

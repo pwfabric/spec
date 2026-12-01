@@ -203,7 +203,7 @@ by declaring them in `scripts`. Each entry:
 | `key` | yes | The script's name in the app (`visits`), lower-case words joined by `-`; unique among the app's scripts. |
 | `src` | yes | The script's absolute `https` address on an exact origin: a lower-case host or a bracketed IPv6 address, an optional port, then the path — no userinfo, no wildcard. |
 | `integrity` | no | Its Subresource Integrity (`sha384-<base64>`). With it the browser refuses bytes that differ; without it the script is trusted by its origin alone. |
-| `origins` | no | The further origins it reaches, by directive: `script` (scripts it loads in turn — `src`'s own origin is allowed without being listed), `connect` and `img`. Exact origins, written and checked as a block's ([block-manifest, `origins`](block-manifest.md#origins)): never a wildcard. |
+| `origins` | no | The further origins it reaches, by directive: `script` (scripts it loads in turn — `src`'s own origin is allowed without being listed), `connect`, `img` and `frame` (an iframe it adds, `frame-src`). Origins, written and checked as a block's ([block-manifest, `origins`](block-manifest.md#origins)): a `script` origin is exact, never a wildcard; a `connect`, `img` or `frame` origin may start its host with `*.` (`https://*.example.com`). |
 | `consent` | yes | The consent category it waits for (`analytics`, `support`): a lower-case name the app chooses. |
 
 The format names no provider: a script is an address and the origins it
@@ -213,9 +213,11 @@ validated; a producer checks it again when it computes the policy. What the
 app's policy allows for it is
 [pwapp-format §2.1](pwapp-format.md#21-content-security-policy): `src`'s
 origin and `origins.script` in `script-src`, `origins.connect` in
-`connect-src`, `origins.img` in `img-src`. A producer that finds an entry of
+`connect-src`, `origins.img` in `img-src`, `origins.frame` in `frame-src`. A producer that finds an entry of
 `app/plan.json` `scripts` that breaks these rules drops it and reports an
-error (the reference CLI: `PLAN_SCRIPT_INVALID`). A script that needs an inline
+error (the reference CLI: `PLAN_SCRIPT_INVALID`). A validator reports the
+same finding before any build: the reference CLI's `pwf validate` runs the
+build's check and reports `PLAN_SCRIPT_INVALID` with the same message. A script that needs an inline
 script, `eval` or an origin it does not declare is refused by the browser,
 as any other code of the page would be.
 
@@ -537,7 +539,9 @@ For each route, a runner:
    page's address (§3), removed for the not-found page and for an app that
    declares no `origin` (under hash routing every page is the one document,
    which keeps the canonical address its producer wrote,
-   [pwapp-format §2.4](pwapp-format.md#24-search-engines));
+   [pwapp-format §2.4](pwapp-format.md#24-search-engines)); and
+   `<meta name="robots" content="noindex">` for its own not-found page and
+   a page whose receipt says `noindex: true`, removed for every other page;
 8. renders the receipt with the renderer, passing the block manifest, the
    page's own appearance when the receipt carries one (the producer resolved
    it to the whole configuration the page wears,
