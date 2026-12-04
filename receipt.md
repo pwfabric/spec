@@ -32,7 +32,7 @@ one capability-entry shape are settled.
       "props": { "loadingWhen": "{{__loading.Product}}" },
       "children": [{ "id": "name", "type": "text", "props": { "content": "{{item.name}}" } }] }
   ],
-  "appearance": { "config": { "theme": { "colors": { "primary": "#0f766e" } } } },
+  "appearance": { "config": { "theme": { "colors": { "primary": "#8a3b12" } } } },
   "capabilities": [
     { "capability": "platform/persistence",
       "config": { "dataSources": [{ "id": "Product", "kind": "rest", "endpoint": "https://api.example.com/v1/records/Product", "returns": "data" }] } }
