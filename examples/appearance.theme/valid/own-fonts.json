@@ -1,7 +1,7 @@
 {
   "typography": {
     "fontFamily": "Inter, system-ui, sans-serif",
-    "headingFontFamily": "Fraunces, Georgia, serif"
+    "headingFontFamily": "Young Serif, Georgia, serif"
   },
   "fonts": [
     {
@@ -21,12 +21,12 @@
       ]
     },
     {
-      "family": "Fraunces",
+      "family": "Young Serif",
       "fallback": "serif",
       "files": [
         {
-          "src": "media/fonts/fraunces-600.woff2",
-          "weight": 600
+          "src": "media/fonts/young-serif-400.woff2",
+          "weight": 400
         }
       ]
     }
