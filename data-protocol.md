@@ -224,12 +224,13 @@ a write-only source read (§4.4).
 
 | Member | Meaning |
 |---|---|
-| `id` | The source's key; `{{<id>}}` binds its data. Its condition is bound as: `{{__loading.<id>}}` (fetching); `{{__errors.<id>}}` (why it failed, as a code, or `null`; §2.5); `{{__errorCodes.<id>}}` (the HTTP status of the failure, or `null`; §2.5); `{{__status.<id>}}` (HTTP status of the last answer, or `null`); `{{__notFound.<id>}}` (that status was 404); `{{__idle.<id>}}` (not fetched, §1.1); `{{__meta.<id>}}` (the envelope `returns` unwrapped the rows from, or `null`). |
+| `id` | The source's key; `{{<id>}}` binds its data. Its condition is bound as: `{{__loading.<id>}}` (fetching); `{{__errors.<id>}}` (why it failed, as a code, or `null`; §2.5); `{{__errorCodes.<id>}}` (the HTTP status of the failure, or `null`; §2.5); `{{__status.<id>}}` (HTTP status of the last answer, or `null`); `{{__notFound.<id>}}` (that status was 404); `{{__idle.<id>}}` (not fetched, §1.1); `{{__meta.<id>}}` (the envelope `returns` unwrapped the rows from, or `null`); `{{__total.<id>}}` (how many rows match the query before paging, or `null` when unknown) and `{{__hasMore.<id>}}` (rows exist past the ones bound, §3.1). |
 | `kind` | `rest` · `static` · `state` (binds `state[<id>]`, §1.1) · `entity` |
 | `endpoint`, `method` | `rest`: the collection URL (expressions `{{state.x}}` are resolved first) and verb (`GET` unless stated; `POST`, `PUT`, `DELETE`). |
 | `returns` | `rest`: dotted path to the rows in the answer (`data`, `payload.rows`); absent when the answer **is** the array. A named path that is missing is an error. |
 | `authProviderRef` | A **name** the host answers with a live token (see [session-protocol §7](session-protocol.md#7-credentials-on-requests)); never a credential. |
 | `query` | `{ filter?, sort?, pagination? }` (§3). |
+| `serverQuery` | `rest`: `true` when the endpoint is a collection of record endpoints (§5) that applies the query itself: the runtime sends the query as the list parameters of §5.1 and binds the rows as answered, without applying it again (§3.1). The own-records rewrite (§2.2) writes it; an author MAY write it on a `rest` source whose API speaks §5.1. |
 | `entityType`, `connector` | `entity`: which collection, and which connection serves it. |
 | `aggregate` | `entity`: `{ fn: count \| sum \| avg, field?, filter? }` — ask for one number instead of rows (§2.3). |
 | `staticData` | `static`: the data itself. When it is an array and the source has a `query`, the query is applied to it like to fetched rows (§3). Any other value is bound as written. It is bound from the page's first frame — it is in the receipt, so nothing waits for it and nothing under it moves when it arrives. |
@@ -269,8 +270,8 @@ on `connector`:
   ([session-protocol §2](session-protocol.md#2-authjson)) serves it from the
   record endpoints (§5) as the `rest` source
   `{ kind: "rest", method: "GET", endpoint: "<base>/records/<entityType>",
-  authProviderRef: "<base>", returns: "data" }`, keeping its `id`, `query`
-  and `fallback`; with `aggregate` (§2.3) the endpoint is
+  authProviderRef: "<base>", returns: "data", serverQuery: true }`, keeping
+  its `id`, `query` and `fallback`; with `aggregate` (§2.3) the endpoint is
   `<base>/records/<entityType>/count` or
   `<base>/records/<entityType>/aggregate?fn=&field=&filter=`, and the
   rewritten `rest` source keeps `aggregate`, so it binds
@@ -437,7 +438,13 @@ Operators: `eq`, `neq`, `gt`, `gte`, `lt`, `lte`, `in`, `contains`,
 `startsWith`. The runtime applies the query to a source's rows — the rows a
 `rest` source received and the array of a `static` source alike. It filters,
 then sorts, then cuts the page. A server therefore need not implement
-filtering, sorting or paging to be correct; it needs to return the rows.
+filtering, sorting or paging to be correct; it needs to return the rows —
+except to a `serverQuery` source (§3.1), whose server does all three.
+
+`pagination` is `{ limit?, offset?, page? }`. `page` counts from 1 and stands
+for `offset = (page - 1) × limit`; with `page` an `offset` is ignored, and a
+`page` below 1 is 1. Each MAY be one expression (`"page": "{{state.page}}"`,
+§1.1), so a pager writes `state.page` and the source asks for that page.
 
 `contains` and `startsWith` compare text without case or accents, the
 Turkish i's as one letter: both sides are lowered the Turkish way, their
@@ -448,10 +455,29 @@ A filter node with no `value` sets no constraint and matches every row. Its
 `and` and `or` children still apply. This is what an emptied state value
 leaves behind (§1.1).
 
-For `rest` sources and declared engines the query is never sent. An engine
-built on the reference HTTP connector without a declaration — which is how a
-runtime reads the record endpoints of §5 — sends it as the list query
-parameters of §5.1.
+For `rest` sources without `serverQuery` and for declared engines the query
+is never sent. An engine built on the reference HTTP connector without a
+declaration sends it as the list query parameters of §5.1.
+
+### 3.1 Queries the server applies
+
+The app's own records live on a session server, and a collection outgrows
+the one page a server answers by default (§5: 100 rows): a tracker that read
+the newest 100 rows and filtered them in the browser silently lost its older
+months. So a `serverQuery` source — every own-records list source (§2.2) —
+sends its resolved query as the list parameters of §5.1 (`filter`, `sort`,
+`offset` and `limit`; `page` sent as its `offset`) and binds the rows the server
+answered, in its order, without filtering, sorting or cutting them again.
+
+Every list source binds how much there is beside its rows:
+
+| Name | Value |
+|---|---|
+| `{{__total.<id>}}` | How many rows match the filter, before paging: the answer's `meta.total` (§5.2) for a `serverQuery` source, the filtered count for a query the runtime applied, the row count otherwise; `null` until the first answer and for a source that is not a list. |
+| `{{__hasMore.<id>}}` | `true` when rows exist past the ones bound: `total > offset + rows bound`. A list the server cut at its default size without being asked (§5.1, `meta.truncated`) is one: a page that binds a whole collection SHOULD show it ("showing the latest 100") or page on. |
+
+A pager reads them: "Next" sets `state.page` to `state.page + 1`, shown while
+`{{__hasMore.tasks}}`; `{{pages(__total.tasks, 20)}}` is the page count.
 
 ## 4. Writes
 
@@ -613,7 +639,7 @@ visitor's credential on `x-app-session` or `Authorization: Bearer`.
 
 | Method | Path | Body | 2xx answer |
 |---|---|---|---|
-| `GET` | `/records/<entityType>?limit&offset&sort&filter&include` | — | `{ data: Record[], meta: { total, scope, timestamp } }` |
+| `GET` | `/records/<entityType>?limit&offset&sort&filter&include` | — | `{ data: Record[], meta: { total, scope, timestamp, limit, offset, truncated? } }` |
 | `GET` | `/records/<entityType>/<id>` | — | `{ data: Record }` |
 | `POST` | `/records/<entityType>` | the record | `201 { data: Record }` |
 | `PATCH` | `/records/<entityType>/<id>` | partial record | `{ data: Record }` |
@@ -632,9 +658,10 @@ Errors are `{ error: { code, message } }`. Who may call which endpoint is the
 app's access rules ([definitions, `access`](definitions.md#access)): a refused
 caller without a session gets `401` with code `SIGN_IN_REQUIRED`, one with a
 session `403` with code `FORBIDDEN`. `meta.scope` is `owner` when the list holds
-only the caller's own records (an `own` grant), else `project`. Informative,
-how a server typically behaves: `limit` is clamped to 1–500 (default 100) and
-rows come newest `updatedAt` first.
+only the records an `own` or `match` grant reaches, else `project`. Rows come
+in the order `sort` asks; without one, in an order the server keeps stable
+between requests (the reference host: the order the records were stored in),
+so paging never repeats or skips a row.
 
 ### 5.1 List parameters
 
@@ -642,14 +669,24 @@ A runtime reading a collection sends its query (§3) as query parameters:
 
 | Parameter | Value | Server |
 |---|---|---|
-| `limit` | rows per page, an integer | SHOULD honour (it MAY clamp it) |
+| `limit` | rows per page, an integer | MUST honour up to its maximum, and clamp above it |
 | `offset` | rows to skip, an integer | SHOULD honour |
 | `sort` | `<field>:<asc\|desc>` pairs, comma-separated, first is primary — `sort=price:asc,name:desc` | SHOULD honour |
-| `filter` | the §3 filter object as JSON text, URL-encoded — `filter={"field":"status","operator":"eq","value":"open"}` | SHOULD honour |
+| `filter` | the §3 filter object as JSON text, URL-encoded — `filter={"field":"status","operator":"eq","value":"open"}` | MUST honour (a `serverQuery` source does not filter again) |
 | `include` | related collections to embed, comma-separated | MAY ignore |
 
 A server applies `filter`, then `sort`, then cuts the page with `offset` and
 `limit`; a page cut before filtering is not the page the runtime asked for.
+`sort`, `offset` and `limit` are MUST as well for a server that answers
+`serverQuery` sources, which do not apply them again.
+
+**The default page is stated, never silent.** Without `limit` a server answers
+its default page — **100** rows — and with one it clamps to its maximum —
+**500**. Its answer's `meta` carries the `limit` and `offset` it applied, and
+`truncated: true` when the request named no `limit` and more rows match than
+the page holds. A runtime binds that as `{{__hasMore.<id>}}` (§3.1); a
+validator SHOULD note an own-records list source without
+`query.pagination.limit` (the reference CLI: `SOURCE_LIMIT_DEFAULT`, info).
 
 ### 5.2 `meta.total`
 

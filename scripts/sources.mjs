@@ -46,8 +46,26 @@ function kindPatch(kinds) {
  */
 function identityWithoutAccess(doc) {
   if (!doc || typeof doc !== 'object' || Array.isArray(doc)) return false
-  const { access: _access, ...identity } = doc
+  const { access, ...identity } = doc
+  if (!accessMatchesKnown(access)) return false
   return ProjectIdentitySchema.safeParse(identity).success
+}
+
+/**
+ * The engine reads a rule's `match` only as `{ field, equals: "$caller.email" | "$caller.id" }`;
+ * any other form makes the rule invalid (pwf validate reports it). The identity schema does
+ * not carry `access`, so the twin states that one rule itself.
+ */
+function accessMatchesKnown(access) {
+  if (!access || typeof access !== 'object' || !Array.isArray(access.rules)) return true
+  return access.rules.every((r) => {
+    if (!r || typeof r !== 'object' || r.match === undefined) return true
+    const m = r.match
+    return !!m && typeof m === 'object' && !Array.isArray(m) &&
+      typeof m.field === 'string' && m.field.length > 0 &&
+      (m.equals === '$caller.email' || m.equals === '$caller.id') &&
+      Object.keys(m).every((k) => k === 'field' || k === 'equals')
+  })
 }
 
 /** Topology rules the identity's refinement states, written declaratively. */
@@ -66,6 +84,15 @@ function identityPatch(schema) {
             subject: { type: 'string', minLength: 1, maxLength: 120 },
             model: { type: 'string', minLength: 1, maxLength: 120 },
             rule: { type: 'string', minLength: 1, maxLength: 500 },
+            match: {
+              type: 'object',
+              properties: {
+                field: { type: 'string', minLength: 1, maxLength: 120 },
+                equals: { type: 'string', enum: ['$caller.email', '$caller.id'] },
+              },
+              required: ['field', 'equals'],
+              additionalProperties: false,
+            },
           },
           required: ['subject', 'model', 'rule'],
         },
