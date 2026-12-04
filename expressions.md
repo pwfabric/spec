@@ -55,6 +55,7 @@ carries the visitor's value and is never evaluated.
 | `__notFound.<id>` | `true` when that status is `404`. |
 | `__idle.<id>` | `true` when the source was not fetched because a required path value of its endpoint is empty. |
 | `__meta.<id>` | The envelope the source's `returns` unwrapped its rows from (`total`, `limit` …), or `null`. |
+| `__total.<id>`, `__hasMore.<id>` | How many rows match the source's query before paging (`null` until known), and whether rows exist past the ones bound ([data-protocol §3.1](data-protocol.md#31-queries-the-server-applies)). |
 | `__auth` | The visitor's identity: `{ signedIn, user, methods, registration, error }` ([session-protocol §6](session-protocol.md#6-identity-on-the-page)). Read-only; it carries no token. Without a host that signs visitors in: `{ signedIn: false, user: null, methods: [], registration: "closed", error: null }`. |
 | `me` | `__auth.user`: `{ id, name?, email?, roles }` of the signed-in visitor, `null` while nobody is. |
 | `item`, `index` | Inside a `repeat`: the current element and its zero-based position (§5) — in a block's props, and in the actions of a behavior aimed at a block drawn for that element. |
@@ -257,6 +258,22 @@ currency code — fails the expression.
 | `currency(n, code = 'USD', locale = <app locale, else the visitor's>)` | `n` as money, `Intl.NumberFormat` currency style |
 | `number(n, decimals?)` | `n` with the app locale's grouping and decimal mark; exactly `decimals` fraction digits when given; `""` when `n` is not a number |
 | `percent(n, d = 0)` | `n × 100` with `d` decimals and `%` |
+| `daysBetween(a, b)` | whole calendar days from `a` to `b` — positive when `b` is later: `{{daysBetween(today(), exam.date)}}` days to an exam; `null` when either is no date |
+| `addDays(d, n)` | the calendar day `n` whole days after `d` (before it for a negative `n`), as `YYYY-MM-DD`; `""` when `d` is no date |
+| `weekday(d, style?)` | the day of the week of `d`: without a style a number, `0` Sunday to `6` Saturday (`{{weekday(slot.date) == 6}}` is a Saturday); with `long`, `short` or `narrow` its name in the app's locale (`Cumartesi`, `Cmt`); `null` or `""` when `d` is no date |
+| `startOfWeek(d, firstDay = 1)` | the first day of the week holding `d`, as `YYYY-MM-DD`: the latest day on or before `d` whose weekday is `firstDay` (`1` Monday, as ISO 8601 and most of Europe; `0` Sunday). "This week" is `filter(chores, 'date', 'gte', startOfWeek(today()))`; `""` when `d` is no date |
+| `isoWeek(d)` | the ISO 8601 week number of `d`, `1`–`53` (weeks start on Monday; week 1 holds the year's first Thursday); `null` when `d` is no date |
+| `formatDate(d, format?, locale?)` | `d` written by `format`: a style (`short`, `medium`, `long`, `full`) as `date()` writes it, or a pattern of `yyyy` `yy` (year), `MMMM` `MMM` (month name, short name), `MM` `M` (month number, two digits or one), `dd` `d` (day), `EEEE` `EEE` (weekday name, short name), any other character as written and text in `'…'` as written: `formatDate(d, 'd MMMM EEEE')` is `18 Kasım Çarşamba` in `tr-TR`. Names are in `locale`, else the app's locale; without a format, as `date(d)`; `""` when `d` is no date |
+| `map(list, f)` | a new list, one value per element. `f` is a field name or dotted path (`map(rows, 'price')`, like `pluck`), or an expression in quotes read with `item` and `index` bound to the element and its position and the helpers of this table — and nothing else of the page: `map(rows, 'item.price * item.qty')`. An expression that fails fails the call; `[]` for a non-list |
+| `filter(list, field, op, value)` | the elements whose `field` (a name or dotted path) passes `op` against `value`, with the operators and comparisons of a source's query ([data-protocol §3](data-protocol.md#3-query-language)): `eq`, `neq`, `gt`, `gte`, `lt`, `lte`, `in`, `contains`, `startsWith`. A `value` that is `undefined`, `null` or `""` is no constraint: the list is returned whole, as an empty search box widens a list; `[]` for a non-list |
+| `groupSum(list, groupField, sumField)` | an object: each value of `groupField` → the sum of `sumField` over the elements carrying it (values that are not numbers are skipped); a missing or empty group counts as `"unknown"`, as in `groupCount`. A budget's total per category is `groupSum(expenses, 'category', 'amount')` |
+| `entries(o)` | an object's members as a list of `{ key, value }`, in the object's order — what a chart or a `repeat` takes: `entries(groupSum(expenses, 'category', 'amount'))`; `[]` for a non-object |
+
+**Dates are calendar days.** The date helpers above, `today()` among them,
+work on calendar days: a date-only value (`2026-11-18`) is that day wherever
+the page runs, and a date-time is the day it falls on in the visitor's time
+zone. So `daysBetween('2026-03-28', '2026-03-30')` is `2` across a clock
+change, and no helper is a day off west of Greenwich.
 
 For these three, a date-only value (`2026-11-18`) is that calendar day
 wherever the page runs, and a value that is no date — absent, empty,
@@ -288,11 +305,12 @@ is in its list; any other method call fails the expression.
 They behave as the JavaScript methods of the same name. `repeat`, `padStart`
 and `padEnd` fail with a count above 10 000. Objects and booleans have no
 methods. There are no functions as values, so list methods that take one
-(`map`, `filter`, `find`) do not exist; filtering and sorting belong to the
-source's `query` (see [data-protocol §3](data-protocol.md#3-query-language)),
-picking one element to the helper `find`, one field of every element to
-`pluck`, and folding to the helpers `sumBy` (over the elements one field
-matches, with its match arguments) and `groupCount`.
+(`map`, `filter`, `find`) do not exist; the helpers of the same names (§6)
+take a field, an operator or an expression in quotes instead. Filtering and
+sorting what a page fetches belong to the source's `query` (see
+[data-protocol §3](data-protocol.md#3-query-language)), so the server sends
+only the rows the page shows; the helpers work on what is already bound —
+a basket in `state`, one list split into columns, a fold for a chart.
 
 ## Conformance
 

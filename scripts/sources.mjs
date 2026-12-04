@@ -66,6 +66,15 @@ function identityPatch(schema) {
             subject: { type: 'string', minLength: 1, maxLength: 120 },
             model: { type: 'string', minLength: 1, maxLength: 120 },
             rule: { type: 'string', minLength: 1, maxLength: 500 },
+            match: {
+              type: 'object',
+              properties: {
+                field: { type: 'string', minLength: 1, maxLength: 120 },
+                equals: { type: 'string', enum: ['$caller.email', '$caller.id'] },
+              },
+              required: ['field', 'equals'],
+              additionalProperties: false,
+            },
           },
           required: ['subject', 'model', 'rule'],
         },

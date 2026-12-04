@@ -218,6 +218,21 @@ reads the refused fields from ([data-protocol §4.2](data-protocol.md#42-statusk
 server-owned field (`owner`) counts with the value the server sets. A key one
 of whose fields the record leaves empty constrains nothing.
 
+**One per person (informative).** A vote, an RSVP or a daily check-in is one
+record per person and thing: `"unique": [["owner", "entryId"]]` with an
+`owner` field and a `member` rule that grants `create` — the second vote is
+`409`, read as `reason: "conflict"`. It holds only for signed-in callers: a
+visitor who is not signed in has no `owner`, so the key constrains nothing for
+them, and a `public` rule that grants `create` on such an entity lets anyone
+vote again and again (the reference CLI warns: `APP_UNIQUE_UNENFORCED`). A
+page that must take a visitor's vote without sign-in has no limit a server
+can enforce. It can at most hide the button once the tab has voted — a
+`sessionState` key set by the write's `onSuccess`
+([data-protocol §4](data-protocol.md#4-writes)) — which a new tab undoes, and it
+SHOULD say so to the visitor rather than claim "one vote each". A key on a
+typed field (`[["email", "entryId"]]`) is one per address typed, not per
+person.
+
 **Closed lists.** A field whose values come from a fixed list the server
 should enforce is `enum`, with the list in `values` (`["placed", "shipped"]`);
 a producer MUST write `values` on an `enum` field and MUST NOT write it on a
@@ -422,6 +437,47 @@ The word `own` limits every verb of its rule except `create` to the records
 the caller created: the list holds only those, and another visitor's record is
 answered `404`. A visitor who is not signed in owns no record.
 
+**`match` — records assigned to the caller.** `own` is who *created* a
+record. A record staff create *for* someone — an invoice for a customer, a
+grade for a student, a file in a client's portal — is the customer's by a
+field, not by its creator. A rule MAY carry `match`:
+
+```json
+{ "subject": "member", "model": "Invoice", "rule": "read",
+  "match": { "field": "customerEmail", "equals": "$caller.email" } }
+```
+
+| Member | Meaning |
+|---|---|
+| `field` | A field the entity declares, not server-owned. |
+| `equals` | `$caller.email` — the signed-in caller's e-mail, compared trimmed and without case; or `$caller.id` — the caller's account id, compared exactly. |
+
+`match` limits every verb of its rule except `create`, as `own` does: the list
+holds only the records whose `field` holds the caller's value, another record
+is answered `404`, and a visitor who is not signed in (or a caller without an
+e-mail, for `$caller.email`) matches no record. A rule with both `own` and
+`match` reaches the records that satisfy both. A list reached only through
+`own` or `match` grants states `meta.scope: "owner"`.
+
+**Who may set a matched field.** The field a `match` names decides who reads a
+record, so a session server guards it on every create and update:
+
+1. A caller MAY write it with **their own** value (their e-mail, their id) —
+   a member filing their own enquiry — or leave it empty.
+2. Any other value **assigns** the record to someone else. Only a caller
+   holding a declared **role** (never `public` or `member`) whose rule grants
+   `update` on the model with neither `own` nor `match` may assign: staff who
+   manage every record of the collection. Roles are assigned by the app's
+   owner, never registered (§`auth.json`), so no visitor can make themselves
+   one.
+3. Anyone else is refused with `403 FORBIDDEN`, the message naming the field
+   as `<field>: <reason>` (`customerEmail: only staff may assign this record`).
+
+A `$caller.email` match is only as strong as the e-mail behind the session: a
+session server MUST compare it only with an address it verified (or that its
+identity provider asserts is verified), never with one a registration form
+took unchecked.
+
 **How a server decides.**
 
 1. A model **no rule names** is closed: no visitor may call its endpoints.
@@ -438,7 +494,11 @@ answered `404`. A visitor who is not signed in owns no record.
    A list allowed only by an `own` grant answers the caller's rows and states
    `meta.scope: "owner"`.
 4. A word that is not a verb, `own`, or a separator is ignored, and a rule with
-   no verb grants nothing. A validator reports both (`APP_ACCESS_RULE`).
+   no verb grants nothing. A validator reports both (`APP_ACCESS_RULE`), and a
+   `match` whose `field` the entity does not declare or the server owns, or
+   whose `equals` is neither `$caller.email` nor `$caller.id`
+   (`APP_ACCESS_MATCH`, an error). A server treats a rule with such a `match`
+   as one that grants nothing.
 5. `required: true` still applies first: no data endpoint answers a visitor
    who has not signed in.
 
