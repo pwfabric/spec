@@ -478,6 +478,15 @@ address with that fragment: `#/<key>#reviews` in hash mode,
 in a link member, a `navigate` action's `url` and what `appHref` returns
 alike, in the first frame and after hydration the same, so hydration adopts
 the link as the build wrote it.
+**On a page that is not a route, a fragment-only link stays as written.** The
+not-found page and the sign-in screen have no address of their own (§2.3):
+they are drawn at whatever address asked for them, and the not-found page is
+served as `404.html` (or `<prefix>404.html`) wherever nothing is. A
+fragment-only link on them (`#main`, a skip link) is written `#main` — in the
+first frame and after hydration alike — never onto the page's key
+(`<base>not-found/#main` names an address the app does not serve). Once it
+runs, the runner keeps such a link on the page shown, as above. A route
+page's links are written onto its own address as before (`<base><key>/#main`).
 A link to the app's own media — `pwpack/media/<file>`, also written
 `/pwpack/media/<file>` or `./pwpack/media/<file>` — is a file, not a page: the
 runner writes it as the relative path `pwpack/media/<file>`, against the
