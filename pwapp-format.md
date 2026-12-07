@@ -518,10 +518,18 @@ text and its **anchor** `{#<id>}` — the element's own `id`, else the id of the
 block it is in (its nearest `data-block-wrapper`), so `<page address>#<id>`
 opens the page at that heading ([envelope §3](envelope.md#3-routing-and-links));
 a heading in no block and with no `id` has none; a paragraph or any other block of text as its text, its spaces
-collapsed; a list item as `- <text>`; a table row as `| <cell> | <cell> |`;
+collapsed; a preformatted block (`pre`) as a fenced code block, its text kept
+as shown — line breaks and spaces as written (a `<br>` a line break), the line
+break right after `<pre>` and blank lines at its ends dropped — with its
+language when the `pre` or the `code` in it names one (`data-lang`, or a
+`language-<name>` or `lang-<name>` class), fenced with more backticks than the longest run of
+backticks in it (at least three), and an empty one not written; a list item as `- <text>`; a table row as `| <cell> | <cell> |`;
 a link as `[<text>](<absolute address>)` (resolved against the app's base on
 its origin, a fragment against the page's address); blocks separated by an
-empty line. Scripts, styles, media, form controls, and an element the frame
+empty line. Scripts, styles, media, form controls — a `button`, and an
+element in a control's role (`role` `button`, `tab`, `switch`, `checkbox`,
+`radio`, `menuitem`, `option`, `slider`, …): a copy button's "Copy" is not
+the page's words — and an element the frame
 hides (`hidden`, `aria-hidden="true"`, `display: none`, `visibility: hidden`)
 are not read. A page that is not painted has its heading and `Source:` only.
 
