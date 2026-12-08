@@ -861,8 +861,12 @@ not read it.
   default's. `dark` is `null` under the `light` policy.
 - `font` — the body family stack the app wears (the metric-matched stand-in
   of §2.3 left out) and the served paths of the font files of the app's own
-  families (§2.3), relative to the folder, sorted; `null` when the app ships
-  no font and wears the platform's system stack.
+  families (§2.3, `assets/fonts/<name>.woff2`), relative to the folder,
+  sorted; `null` when the app ships no font and wears the platform's system
+  stack. A host writes the stack into its own page, so each part is a quoted
+  name with no quote, backslash, `;`, `{`, `}`, `<`, `>`, `(`, `)`, `/`, `*`
+  or control character in it, or a bare name of letters, digits, spaces, `_`
+  and `-`; a stack with any other part is written as the platform's stack.
 
 A producer writes the file with every object's keys sorted, so the same app
 gives the same bytes. A page's own appearance (appearance §1.1) is not in it.
