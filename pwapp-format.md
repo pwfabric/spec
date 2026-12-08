@@ -260,7 +260,10 @@ not from a `runApp` option.
 | `mount` | `#root` | Mount element selector. |
 
 Under path routing the app's base is the `<base href>` the shell declares; a
-host that serves the app under a sub-path SHOULD inject one.
+host that serves the app under a sub-path SHOULD inject one. Under path
+routing the shell writes its preload hints resolved against the base: a host
+may copy them into a `Link` header, which resolves against the page address
+(RFC 8288).
 
 If the renderer cannot be loaded, or loads without defining
 `window.PWFabric`, the runner MUST fail loudly rather than render nothing.
