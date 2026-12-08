@@ -46,6 +46,7 @@ engines/manifest.json              connector/provider engines                 (O
 engines/<atomId>.<hash8>.mjs       compiled engines only
 pwpack/                            the envelope: project.json, surfaces/…     (REQUIRED)
 pwpack/layout.receipt.json         the app's layout, when it has one (receipt §4) (OPTIONAL)
+pwpack/theme.resolved.json         the app's theme resolved, for hosts (§2.7)  (RECOMMENDED)
 pwpack/surfaces/<key>.html         a page's first frame (§2.5); nested keys in folders (RECOMMENDED)
 pwpack/media/<file>                media copied into the app, when any
 <path>                             the app's public files, as they are (pwpack-format §1.4)
@@ -825,6 +826,50 @@ the forms above, is dropped and reported as an error (the reference CLI:
 fragment, which never reaches the host, so a redirect from an old
 path-routed address (`/menu/`) to the page (`/#/menu`) is how such an app
 keeps its links.
+
+### 2.7 The resolved theme
+
+`pwpack/theme.resolved.json` is the app's theme resolved to a few colours and
+its font, **for hosts to brand host-owned pages** (a host's sign-in page, an
+error page it draws itself) without running the app's code. The runtime does
+not read it.
+
+```json
+{
+  "dark": null,
+  "font": { "family": "Inter, system-ui, sans-serif", "files": ["assets/fonts/inter-latin-400-normal.1a2b3c4d.woff2"] },
+  "light": { "background": "#ffffff", "border": "#e5e7eb", "error": "#dc2626", "muted": "#4b5563", "onPrimary": "#ffffff", "primary": "#2563eb", "surface": "#ffffff", "text": "#111827" },
+  "mode": "light",
+  "version": 1
+}
+```
+
+- `version` — `1`.
+- `mode` — the app's mode policy as it wears it: `light`, `dark` or
+  `system` ([appearance §4](appearance.md#4-modes-and-contrast)).
+- `light`, `dark` — eight colours each, the values the app's theme stylesheet
+  writes for that mode: `primary` (`--pw-color-primary`), `onPrimary`
+  (`--pw-color-text-on-primary`), `background` (`--pw-color-background`),
+  `surface` (`--pw-color-card`), `text` (`--pw-color-text`), `muted`
+  (`--pw-color-text-muted`), `border` (`--pw-color-border`) and `error`
+  (`--pw-color-error`). They are resolved as the page wears them: the theme
+  `use` names, the app's own tokens over it, `styleVariables` over those, the
+  derived ink (§3.2 of appearance), the dark map derived and overridden.
+  Each value is a hex colour or an `rgb()`, `rgba()`, `hsl()` or `hsla()`
+  function; a value of another form (a `var()`, `color-mix()`, a named
+  colour) gives way to the token's value beneath it, then to the platform
+  default's. `dark` is `null` under the `light` policy.
+- `font` — the body family stack the app wears (the metric-matched stand-in
+  of §2.3 left out) and the served paths of the font files of the app's own
+  families (§2.3, `assets/fonts/<name>.woff2`), relative to the folder,
+  sorted; `null` when the app ships no font and wears the platform's system
+  stack. A host writes the stack into its own page, so each part is a quoted
+  name with no quote, backslash, `;`, `{`, `}`, `<`, `>`, `(`, `)`, `/`, `*`
+  or control character in it, or a bare name of letters, digits, spaces, `_`
+  and `-`; a stack with any other part is written as the platform's stack.
+
+A producer writes the file with every object's keys sorted, so the same app
+gives the same bytes. A page's own appearance (appearance §1.1) is not in it.
 
 ## 3. The import map and shared modules
 
