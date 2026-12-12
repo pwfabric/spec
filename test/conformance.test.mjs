@@ -22,13 +22,14 @@ import { describe, expect, it } from 'vitest'
 import Ajv2020 from 'ajv/dist/2020.js'
 import addFormats from 'ajv-formats'
 import { patternFindings } from '../scripts/pattern-rules.mjs'
-import { catalogueFindings, envelopeFindings, fontFindings, layoutFindings, planFindings } from '../scripts/app-rules.mjs'
+import { appManifestFindings, catalogueFindings, connectionFindings, editPolicyFindings, envelopeFindings, fontFindings, layoutFindings, planFindings } from '../scripts/app-rules.mjs'
 
 const SPEC_ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
 
 const DOCUMENTS = {
   'pwpack-format': 'stable',
   'pwapp-format': 'draft',
+  'app-manifest': 'draft',
   'block-manifest': 'stable',
   'capability-manifest': 'stable',
   'connector-manifest': 'draft',
@@ -52,6 +53,9 @@ const RULES = {
   'receipt.layout': layoutFindings,
   'envelope.messages': catalogueFindings,
   'appearance.theme': fontFindings,
+  'app-manifest': appManifestFindings,
+  'edit-policy': editPolicyFindings,
+  'definitions.connections': connectionFindings,
 }
 
 /** Documents past 1.0; every other one states `formatVersion: "1.0"`. */

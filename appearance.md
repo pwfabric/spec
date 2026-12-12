@@ -75,7 +75,7 @@ are CSS values (strings), except `zIndex`, whose values are integers.
 
 | Group | Tokens | Custom properties |
 |---|---|---|
-| `colors` | `primary`, `secondary`, `accent`, `background`, `card`, `text`, `textMuted`, `border`, `error`, `success`, `warning`, `info`, `textOnPrimary` | `--pw-color-<kebab-name>`. `card` is the container colour's only name; a theme that carries `surface` is invalid. |
+| `colors` | `primary`, `secondary`, `accent`, `background`, `card`, `text`, `textMuted`, `border`, `error`, `success`, `warning`, `info`, `textOnPrimary`, `selected` | `--pw-color-<kebab-name>`. `card` is the container colour's only name; a theme that carries `surface` is invalid. |
 | `border` | `radius`, `radiusSmall`, `radiusLarge`, `radiusXl`, `radius2xl`, `radiusFull`, `width`, `style` | `--pw-border-radius{,-sm,-lg,-xl,-2xl,-full}`, `--pw-border-width`, `--pw-border-style` |
 | `typography` | `fontFamily`, `headingFontFamily`, `monoFontFamily`, `baseFontSize`, `headingWeight`, `headingLineHeight`, `letterSpacing`, `bodyLineHeight`, `bodyWeight`, `bodyLetterSpacing`, `fontSizeXs`, `fontSizeSm`, `fontSizeLg`, `fontSizeXl`, `fontSize2xl`…`fontSize4xl`, `fontSizeH1`…`fontSizeH5`, `headingWeightH1`…`headingWeightH6`, `headingLineHeightH1`…`headingLineHeightH6` | `--pw-font-*`, `--pw-line-height-*`, `--pw-letter-spacing-*`; per heading level `--pw-font-weight-h1`…`-h6` and `--pw-line-height-h1`…`-h6`, each following `headingWeight` / `headingLineHeight` when unset |
 | `spacing` | `base`, `xs`, `sm`, `md`, `lg`, `xl`, `xxl` | `--pw-spacing-base`, `--pw-space-{xs…xxl}` |
@@ -120,10 +120,13 @@ block's `style`.
 | `--pw-color-<status>-ink` | that status colour is set | The status colour adjusted to read as text on `background` and `card`. |
 | `--pw-color-text-on-card` | `card` is set | Text ink on a card: the theme's `text` when card and page are on the same lightness side, a contrasting ink when they are not (a white card on a dark page). Always a concrete colour, never a reference. |
 | `--pw-color-text-muted-on-card` | `card` is set | Muted text ink on a card, derived the same way. |
+| `--pw-color-selected`, `--pw-color-selected-edge`, `--pw-color-on-selected` | `colors.selected` is set — and only then | `selected` as written; its **edge**, the same hue moved to the UI line (§4) against `background` and `card` (an outline or stroke that says "selected" and clears the line even when the fill alone would not); and the ink for text on a `selected` fill, meeting the text line against it. |
 | `--pw-color-primary-ink` | `primary` is set | `primary` adjusted to read as text on `card` (on `background` when there is no `card`). |
 | `--pw-color-primary-subtle`, `--pw-color-accent-subtle` | `colors` is present | A light tint of the colour toward `background` (selected rows, soft chips). |
 | `--pw-color-primary-strong` | `colors` is present | `primary` moved toward `text` (pressed and hover fills). |
 | `--pw-color-surface-muted` | `colors` is present | `card` moved slightly toward `text` (a recessed band inside a card). |
+
+A block that draws a selected item reads `var(--pw-color-selected-edge, var(--pw-color-primary))`: a theme that names no `selected` colour draws the primary, as before.
 
 The tint and shade properties are written as `color-mix()` over the role
 properties, so they follow a theme that changes the role colour. A derived ink
@@ -181,7 +184,7 @@ palette, so the block colours (§3: `heading`, `link`, `codeSurface`, …) of th
 layers below do not reach it unless it sets them too. They were chosen for
 another ground; a dark heading carried onto a page's own dark ground draws
 invisible. Left unset, a block falls back to what the layer's own colours give
-(a heading to `text`, a link to the primary's ink). The thirteen named colours
+(a heading to `text`, a link to the primary's ink). The fourteen named colours
 merge as above.
 
 The reference defaults (informative): primary `#4f46e5`, background `#ffffff`,
@@ -340,7 +343,7 @@ render.
 A renderer that derives colours (inks on a fill, a focus ring on the page, a
 control border, the dark variant) MUST derive them to meet the promised lines
 against what they sit on, keeping hue and saturation and moving lightness. In
-particular: text on `primary` against `primary`; `primary` used as text against
+particular: text on `primary` against `primary`; when `colors.selected` is set, its edge against `background` and `card` and the ink on it against it; `primary` used as text against
 `background` and `card`; the focus ring against the page ground in both
 variants; control borders against the ground. Ratios are WCAG 2 contrast
 ratios.

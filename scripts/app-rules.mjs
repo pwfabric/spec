@@ -259,3 +259,47 @@ export function catalogueFindings(doc) {
   messageFindings(doc, (rule, message) => out.push({ rule, message }))
   return out
 }
+
+/** app-manifest §6: path segments no edit policy may open, whatever the pattern. */
+export const EDIT_LOCKED_SEGMENTS = [
+  'capabilities', 'dataSources', 'query', 'filter', 'connector', 'connection', 'connections', 'entityType', 'entities', 'routes',
+  'addresses', 'access', 'rules', 'auth', 'identity', 'scripts', 'actions', 'url', 'endpoint', 'headers', 'token', 'secret', 'type',
+]
+
+/** `app/definitions/edit-policy.json` (app-manifest §6): no allowed path runs through a locked segment. */
+export function editPolicyFindings(doc) {
+  const out = []
+  if (!isObject(doc) || !isObject(doc.files)) return out
+  for (const [file, fp] of Object.entries(doc.files)) {
+    if (!isObject(fp) || !isObject(fp.paths)) continue
+    for (const pattern of Object.keys(fp.paths)) {
+      const locked = pattern.split('.').find((segment) => EDIT_LOCKED_SEGMENTS.includes(segment))
+      if (locked) out.push({ rule: 'editPathLocked', message: `files.${file}.paths.${pattern}: "${locked}" is never editable` })
+    }
+  }
+  return out
+}
+
+/** `app.json` (app-manifest §2): the title carries at least one non-empty text. */
+export function appManifestFindings(doc) {
+  const out = []
+  if (!isObject(doc) || !isObject(doc.title)) return out
+  if (!Object.values(doc.title).some((t) => typeof t === 'string' && t !== '')) {
+    out.push({ rule: 'titleEmpty', message: 'title needs at least one non-empty text, by locale tag' })
+  }
+  return out
+}
+
+/** `connections.json` (definitions): a connection name is declared once. */
+export function connectionFindings(doc) {
+  const out = []
+  if (!isObject(doc) || !Array.isArray(doc.connections)) return out
+  const seen = new Set()
+  for (const c of doc.connections) {
+    const name = typeof c === 'string' ? c : isObject(c) ? c.name : undefined
+    if (typeof name !== 'string') continue
+    if (seen.has(name)) out.push({ rule: 'connectionDuplicate', message: `connection "${name}" is declared twice (CONNECTION_DUPLICATE)` })
+    seen.add(name)
+  }
+  return out
+}

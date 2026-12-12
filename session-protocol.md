@@ -42,13 +42,16 @@ only when the app has a way in.
 | `issuer`, `clientId`, `scopes` | issuer | The issuer (its `iss`, and the OIDC discovery base), the public client id, the scopes to ask for. REQUIRED for `oauth2-pkce`. A publisher appends `offline_access` to the declared scopes when they lack it (§3.3). |
 | `methods` | app door | The declared `methods` of the identity, copied as they are. Informative: the runner decides what to draw from `loginUrl` and `providers`. |
 | `authorizeUrl`, `tokenUrl` | issuer | Stated endpoints; when both are present the runner skips discovery. |
-| `audience` | issuer | The app's own API at the issuer (e.g. `api://<clientId>`), for the door token (§3.4). |
+| `audience` | issuer | The audience the issuer's tokens for the app's own API carry (e.g. `api://<clientId>`). A session server checks it (§8); it does not name a scope. |
+| `doorScope` | issuer | The scope the door token is asked for (§3.4). Absent: the app has no door token. |
+| `resource` | issuer | The app's own resource indicator ([RFC 8707](https://www.rfc-editor.org/rfc/rfc8707)): sent as `resource=` on the authorize, code and refresh requests (§3.2, §3.3), and the resource the session's access token is for. |
+| `refresh` | issuer | `false`: the runner does not add `offline_access` to the scopes (§3.3). Absent or `true`: it does. |
 | `redirectPath` | issuer | Legacy callback path; honoured only when a callback already lands there. |
 | `loginUrl`, `registerUrl`, `logoutUrl`, `sessionUrl` | app door | The session server's addresses. `registerUrl` only when the door takes new accounts (`registration` `open` or `invite`). |
 | `registration` | app door | Who may make an account: `open`, `invite` or `closed` — the app's declaration, or its default, resolved by the publisher ([definitions](definitions.md#authjson)). A runner offers to sign up only when it is `open`; absent reads `closed`. |
-| `providers` | app door | `{ method }[]` — the provider buttons: `phiwebs`, `google`, `github`, `microsoft`. Names only. |
+| `providers` | app door | `{ method }[]` — the provider buttons: `google`, `github`. Names only. Any other way in through an outside provider is an external issuer (§3), not a provider button. |
 | `startUrl`, `gatewaySessionUrl`, `gatewayLogoutUrl` | app door | The app origin's sign-in addresses. Defaults `/_auth/start`, `/_auth/session`, `/_auth/logout`. |
-| `apiBase` | both | Optional. The app's own API base: the address its own records are served under (`<apiBase>/records/…`). See below. |
+| `apiBase` | both | Optional. The app's own API base: the address its own records are served under (`<apiBase>/records/…`). A `rest` source under it carries the visitor's token (§7). See below. |
 
 The runner never constructs a host name; every request in this document goes
 to an address it was handed or to its own origin.
@@ -91,6 +94,23 @@ so neither an app without sign-in nor one without a door costs a 404.
 
 Used when `provider` is `oauth2-pkce` and `issuer` and `clientId` are present.
 
+Door A is how an app signs its visitors in at **any** identity provider that
+speaks OpenID Connect: the issuer is named by address, and the format names no
+provider. The identity methods an app door offers are `password`, `google` and
+`github` ([definitions](definitions.md#authjson)); every other provider — an
+organisation's directory, an identity service — is an external issuer. An
+issuer that serves several tenants carries the tenant in its address, never in
+a separate member.
+
+When the app's `auth.json` declares `topology: "external"`, a publisher writes
+this envelope `auth.json` from the declaration: `provider: "oauth2-pkce"`,
+`issuer`, `clientId` and `scopes` (with `offline_access` added unless
+`issuer.refresh` is `false`), and, when the declaration states them,
+`authorizeUrl`, `tokenUrl`, `audience`, `doorScope`, `resource` and `apiBase`.
+An app of that topology never ships an envelope that says it has no door. The
+reference build (`pwf build`) does this, so the sign-in button works on a
+static host.
+
 ### 3.1 Endpoints
 
 If `authorizeUrl` or `tokenUrl` is missing, the runner fetches
@@ -105,7 +125,9 @@ Discovery is cached per issuer; a failed discovery is not.
 2. It stores `{ state, verifier, redirectUri, returnTo }` in
    `sessionStorage["pwapp_pkce_pending:<k>"]` and navigates to `authorizeUrl`
    with `response_type=code`, `client_id`, `redirect_uri`, `scope`
-   (space-joined), `state`, `code_challenge`, `code_challenge_method=S256`.
+   (space-joined), `state`, `nonce`, `code_challenge`,
+   `code_challenge_method=S256`, and `resource` when `auth.json` declares one
+   (§3.6).
 3. `redirect_uri` is the **app base**: origin plus the router's base (the
    shell's path under hash routing, the `<base href>` under path routing). One
    registered redirect URI per app. `returnTo` is the path, query and fragment
@@ -113,8 +135,10 @@ Discovery is cached per issuer; a failed discovery is not.
 4. On load with `?code&state`, the runner takes the pending record (removing
    it whether or not it matches). On a match it posts to `tokenUrl`
    (form-encoded) `grant_type=authorization_code`, `code`, `redirect_uri`,
-   `client_id`, `code_verifier`, then restores `returnTo`. A state with no
-   matching record, or a failed exchange, is shown to the visitor as an error.
+   `client_id`, `code_verifier`, and `resource` when `auth.json` declares one,
+   then restores `returnTo`. The runner MUST refuse an ID token that does not
+   carry the `nonce` it sent. A state with no matching record, or a failed
+   exchange, is shown to the visitor as an error.
 
 `<k>` is FNV-1a over `issuer|clientId|<scopes sorted, space-joined>`, in base
 36, so two apps on one origin never share a token.
@@ -129,8 +153,9 @@ decoded (not verified) from the ID token, else the access token: `sub`, `name`,
 
 A refresh token exists only when the issuer was asked for `offline_access`.
 Because both refresh and the door token (§3.4) depend on it, a publisher
-appends `offline_access` to the declared scopes, and a runner sends the scopes
-as given.
+appends `offline_access` to the declared scopes — unless `auth.json` states
+`refresh: false`, which says the issuer needs no such scope and the app wants
+no refresh token — and a runner sends the scopes as given.
 
 On load, a stored refresh token triggers one refresh
 (`grant_type=refresh_token`, `refresh_token`, `client_id`) before the first
@@ -139,21 +164,54 @@ reused while it has more than 30 seconds left; a refresh answer without a new
 refresh token keeps the old one.
 
 A host that embeds the app MAY provide `window.__pwfabric_getToken(resource)`; the
-runner asks it first and skips PKCE for data tokens when it answers.
+runner asks it first and skips PKCE for data tokens when it answers. The runner
+calls it with the resource the caller asked for (§3.6), else the app's own
+`resource` from `auth.json`, else **`undefined`**: the argument is optional, and
+a host MUST accept a call with none. A host that serves tokens for one
+resource only answers `undefined` for the others, and the runner then goes on
+as if no host provided the seam. The format fixes no resource a host must know.
 
 ### 3.4 The door token
 
 An issuer's access token names the APIs the app reads (its audience is the
 data API), so it is not a credential for the app's own session server. When
-`audience` is set, the runner redeems the refresh token for the scope
-`<audience>/.default` (`grant_type=refresh_token`, `scope`) on first need and
-presents **that** token to the session server (§7). The scope MUST NOT be sent
-on the authorize request.
+`doorScope` is set, the runner redeems the refresh token for that scope
+(`grant_type=refresh_token`, `scope`) on first need and presents **that**
+token to the session server (§7). The scope is stated, never derived: a
+runner MUST NOT build one from `audience` (earlier drafts asked for
+`<audience>/.default`), and an app whose `auth.json` has no `doorScope` has no
+door token. The scope MUST NOT be sent on the authorize request.
 
 ### 3.5 Sign-out
 
-The runner forgets the refresh token, the access token and the door token. It
+The runner forgets the refresh token, every access token and the door token. It
 does not call the issuer's end-session endpoint.
+
+### 3.6 Resources: one token per API
+
+An access token is good for one API. A page's connections may read several, so
+the runner keeps **one access token per resource**
+([RFC 8707](https://www.rfc-editor.org/rfc/rfc8707)).
+
+- A resource is an absolute address (or the identifier the API's tokens are
+  issued for). The app's own resource is `resource` of `auth.json`; a
+  connection in `connections.json` MAY state its own `resource`
+  ([definitions](definitions.md#connectionsjson)). A connection that states
+  none uses the app's.
+- `resource=<resource>` is sent on the authorize request and the code exchange
+  when `auth.json` declares one, and on every refresh grant for that resource.
+- A token is asked for the **session's** resource (none, or the app's own
+  `resource`) from the session; for any other resource the runner redeems the
+  refresh token with `resource=` on the refresh grant. Each token is kept until
+  30 seconds before it expires. Requests for one resource are shared (one
+  redemption, however many callers), and redemptions run one after the other,
+  so a rotated refresh token is carried into the next.
+- The token for a resource is the one handed to the host token seam (§3.3) and
+  to a connection that names it.
+- **Fallback to sign-in.** A session with no refresh token, or a refresh the
+  issuer refuses with a `4xx`, ends the session and the visitor is asked to
+  sign in again. An issuer that cannot be reached (a network error or a `5xx`)
+  does not end it: the request for that resource fails and the session stays.
 
 ## 4. Door B — the app door
 
@@ -364,6 +422,16 @@ access token. Any other ref gets no token. A visitor's credential MUST NOT
 reach a third party. An external-issuer app that does not state `apiBase` has no
 own API base, so this rule never sends a token for its own records (§9).
 
+**Declared bases.** A `rest` source that names **no** `authProviderRef` carries
+the visitor's token when its address lies under a base the app has declared:
+the `apiBase` of an external issuer's `auth.json` (the app's token), or the
+`resource` of a connection that is an absolute address (that resource's token,
+§3.6). A request is under a base when its address starts with the base followed
+by `/`, `?`, `#` or its end. Nothing else is ever answered with a token: an
+address under no declared base, or on another host, gets none. Declaring
+`apiBase` also makes a connector-less `entity` source the app's own records at
+`<apiBase>/records/…`, as for a door's base.
+
 **No request that can only be refused.** A source marked `requiresSession`
 ([data-protocol §2.6](data-protocol.md#26-sources-that-need-a-session)) is
 not sent while nobody is signed in: it binds `__errors.<id>`
@@ -396,7 +464,11 @@ only a hash of the session token, and refuses a gated app's requests without a
 session with `401 { error: { code: "SIGN_IN_REQUIRED", … } }`. For an external
 issuer it verifies the bearer JWT against the issuer's keys (`jwksUri`): RSA
 signatures, `iss` equal to the issuer, `aud` containing `audience` (else
-`clientId`), and `exp`.
+`clientId`), and `exp`. Which
+claims carry the caller's id and e-mail is the server's declaration: the
+reference development host reads `issuer.subjectClaim` (default `sub`) and
+`issuer.emailClaim` (default `email`, believed only with `email_verified`;
+another claim only because the declaration says its issuer assigns it).
 
 ## 9. Known limitation: external issuer and the app's own records
 

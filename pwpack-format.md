@@ -101,7 +101,7 @@ existed) and classify them identically.
 | `connectors/<Name>.knowledge.json` (exactly two segments) | `connector` | `<Name>` |
 | `providers/<vendor>/entities/<entity>.knowledge.json` (exactly four segments) | `provider` | `<vendor>.<entity>` |
 | `auth/AuthProvider.knowledge.json` or `auth/AuthProvider.tsx` | `auth-provider` | `auth` |
-| `auth/<method>.knowledge.json` (exactly two segments) | `auth-provider` | `auth.<method>`, only when `<method>` is one of `password`, `phiwebs`, `google`, `github`, `microsoft` |
+| `auth/<method>.knowledge.json` (exactly two segments) | `auth-provider` | `auth.<method>`, only when `<method>` is one of `password`, `google`, `github` (the identity methods, [definitions](definitions.md#authjson); `phiwebs` and `microsoft` were removed with engine 4.0, and a path naming one is no longer an `auth-provider` atom) |
 
 Everything else is **inert cargo**: it travels in the archive but is not an
 atom. That includes a connector's or provider's engine source (`<Name>.ts`),

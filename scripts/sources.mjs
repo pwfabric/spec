@@ -59,6 +59,7 @@ function identityWithoutAccess(doc) {
 function accessMatchesKnown(access) {
   if (!access || typeof access !== 'object' || !Array.isArray(access.rules)) return true
   return access.rules.every((r) => {
+    if (r && typeof r === 'object' && r.aggregate !== undefined && !aggregateOptionsKnown(r.aggregate)) return false
     if (!r || typeof r !== 'object' || r.match === undefined) return true
     const m = r.match
     return !!m && typeof m === 'object' && !Array.isArray(m) &&
@@ -66,6 +67,14 @@ function accessMatchesKnown(access) {
       (m.equals === '$caller.email' || m.equals === '$caller.id') &&
       Object.keys(m).every((k) => k === 'field' || k === 'equals')
   })
+}
+
+/** A rule's `aggregate` is `{ fields: string[], minGroup?: whole number >= 1 }` and nothing else. */
+function aggregateOptionsKnown(agg) {
+  return !!agg && typeof agg === 'object' && !Array.isArray(agg) &&
+    Array.isArray(agg.fields) && agg.fields.every((f) => typeof f === 'string' && f.length > 0) &&
+    (agg.minGroup === undefined || (Number.isInteger(agg.minGroup) && agg.minGroup >= 1)) &&
+    Object.keys(agg).every((k) => k === 'fields' || k === 'minGroup')
 }
 
 /** Topology rules the identity's refinement states, written declaratively. */
@@ -84,6 +93,17 @@ function identityPatch(schema) {
             subject: { type: 'string', minLength: 1, maxLength: 120 },
             model: { type: 'string', minLength: 1, maxLength: 120 },
             rule: { type: 'string', minLength: 1, maxLength: 500 },
+            aggregate: {
+              description:
+                'Options of the aggregate verb: the fields a count, sum or groupBy may use, and the smallest group a grouped answer shows.',
+              type: 'object',
+              properties: {
+                fields: { type: 'array', items: { type: 'string', minLength: 1, maxLength: 120 } },
+                minGroup: { type: 'integer', minimum: 1 },
+              },
+              required: ['fields'],
+              additionalProperties: false,
+            },
             match: {
               type: 'object',
               properties: {
@@ -146,6 +166,17 @@ export const BLOCK_ORIGIN_PATTERN = '^https?://(?:[a-z0-9-]+(?:\\.[a-z0-9-]+)*|\
 export const BLOCK_ORIGIN_WILDCARD_PATTERN =
   '^https?://(?:\\*\\.[a-z0-9-]+(?:\\.[a-z0-9-]+)+|[a-z0-9-]+(?:\\.[a-z0-9-]+)*|\\[[0-9a-f:.]+\\])(?::[0-9]{1,5})?$'
 
+/**
+ * A declared engine's `read` names its records with exactly one of `items` (a
+ * list) and `item` (one object): a refinement in the reference schema, stated
+ * here declaratively.
+ */
+function engineReadPatch(schema) {
+  const read = schema.properties.engine?.properties?.read
+  if (read) read.oneOf = [{ required: ['items'] }, { required: ['item'] }]
+  return schema
+}
+
 /** The origin patterns on `definition.origins`, which every atom manifest shares, then the kind. */
 function originsPatch(kinds) {
   return (schema) => {
@@ -184,7 +215,7 @@ export const GENERATED = {
     description: 'The manifest of a connector or provider atom: its connection name, configuration fields, delegated scopes and engine declaration.',
     zod: AtomFileManifestSchema,
     from: 'AtomFileManifestSchema (kind "connector" or "provider")',
-    patch: originsPatch(['connector', 'provider']),
+    patch: (schema) => engineReadPatch(originsPatch(['connector', 'provider'])(schema)),
   },
   appearance: {
     title: 'Appearance configuration',

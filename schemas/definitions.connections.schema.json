@@ -58,6 +58,11 @@
           },
           "engine": {
             "type": "object"
+          },
+          "resource": {
+            "description": "The resource indicator or audience this connection's API verifies tokens for (RFC 8707). The runner keeps one access token per resource. Absent: the app's own resource.",
+            "type": "string",
+            "minLength": 1
           }
         },
         "required": [
