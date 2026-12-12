@@ -24,10 +24,8 @@
         "type": "string",
         "enum": [
           "password",
-          "phiwebs",
           "google",
-          "github",
-          "microsoft"
+          "github"
         ]
       }
     },
@@ -45,8 +43,7 @@
       "propertyNames": {
         "enum": [
           "google",
-          "github",
-          "microsoft"
+          "github"
         ]
       },
       "additionalProperties": {
@@ -64,11 +61,6 @@
             "type": "string",
             "minLength": 1,
             "maxLength": 200
-          },
-          "tenant": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 100
           }
         },
         "additionalProperties": false
@@ -103,6 +95,24 @@
         "audience": {
           "type": "string",
           "maxLength": 500
+        },
+        "doorScope": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500
+        },
+        "resource": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500
+        },
+        "apiBase": {
+          "type": "string",
+          "maxLength": 500,
+          "format": "uri"
+        },
+        "refresh": {
+          "type": "boolean"
         },
         "authorizeUrl": {
           "type": "string",
@@ -191,6 +201,28 @@
                 "type": "string",
                 "minLength": 1,
                 "maxLength": 500
+              },
+              "aggregate": {
+                "description": "Options of the aggregate verb: the fields a count, sum or groupBy may use, and the smallest group a grouped answer shows.",
+                "type": "object",
+                "properties": {
+                  "fields": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 120
+                    }
+                  },
+                  "minGroup": {
+                    "type": "integer",
+                    "minimum": 1
+                  }
+                },
+                "required": [
+                  "fields"
+                ],
+                "additionalProperties": false
               },
               "match": {
                 "type": "object",

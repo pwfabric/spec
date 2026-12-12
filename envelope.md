@@ -170,7 +170,7 @@ are that language's.
 | `gate.or` | Between the form and the provider buttons. |
 | `gate.close` | The accessible name of the on-demand dialog's close button. |
 | `gate.noProvider` | The disabled screen of an app that requires sign-in and has no way in. |
-| `gate.provider.<method>` | A provider button: `password`, `phiwebs`, `microsoft`, `google`, `github`. Another method is named as itself. |
+| `gate.provider.<method>` | A provider button: `password`, `google`, `github`. Another method is named as itself. (`phiwebs` and `microsoft`, which earlier versions listed, are removed: a sign-in at another provider is an external issuer, which has no button of its own here.) |
 | `pill.region`, `pill.signedIn`, `pill.signIn`, `pill.signOut` | The fallback session bar (`pill.region` names its landmark) — drawn only when the app has no account control and no sign-in screen. |
 | `account.signIn`, `account.signOut`, `account.profile` | The labels handed to the app's account control ([session-protocol §6](session-protocol.md#6-identity-on-the-page)). |
 | `account.greeting` | The account control's greeting, signed in; `{name}` is the visitor's name, else e-mail. |

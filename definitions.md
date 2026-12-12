@@ -38,6 +38,12 @@ when the engine owns their schemas.
 }
 ```
 
+- `apps` — `{ "<appId>": "<base address>" }`: where each sibling app lives, for a
+  page that runs on its own. A link `app:<appId>/<page>` (§Links to sibling apps
+  in [app-manifest §5](app-manifest.md#5-links-to-sibling-apps)) is rewritten to
+  the base address plus `/<page>`; an app the map does not name leaves the link
+  as written. Inside a host that lists apps, the host resolves such links and
+  this map is not read.
 - `navbar.links` — `{ label, href }[]`, hrefs root-relative to the app. A runner
   fills every navbar block whose own `links` prop is empty with these links
   (rewritten for its router) and leaves a navbar that has links as authored.
@@ -95,6 +101,11 @@ appearance applies. A producer SHOULD write shape 1 or 2.
 | `config` | Where the source is, for the engine's templates. MUST NOT contain credentials; a producer MUST drop credential-like keys. |
 | `config.pageSources` | The paths the app calls the connection on: `[{ "path": "orders", "methods": ["GET", "HEAD"] }]`, each `path` relative to `config.baseUrl` and a prefix on a segment boundary (it covers `orders`, `orders/<id>`, `orders/count`; not `orders-private`). Written by the producer on every build (below); an author MAY write it, and then it is kept, normalised: verbs upper-case, leading and trailing slashes trimmed. |
 | `engine` | An engine declaration, when the connection carries its own. |
+| `resource` | A text: the resource indicator or audience the connection's API verifies tokens for ([session-protocol §3.6](session-protocol.md#36-resources-one-token-per-api)). The runner keeps one access token per resource and hands the connection that resource's token. A connection that names none uses the app's own. When it is an absolute address, a `rest` source under it needs no `authProviderRef` and carries that resource's token. A value that is not a text is reported (`CONNECTION_INVALID`, a warning). |
+
+A connection name MUST be unique in the file: a producer refuses a name declared
+twice (`CONNECTION_DUPLICATE`). Several connections MAY serve one entity type
+([connector-manifest §3.10](connector-manifest.md#310-several-connections-for-one-entity-type)).
 
 Readers SHOULD also accept a bare string entry as `{ name }`. Producer-specific
 members (`type`, `provider`, `description`) are carried.
@@ -125,8 +136,8 @@ A producer MUST write `pageSources` on every connection of the published
 - a write to that source adds the verb the runtime sends to an `entity` source
   ([data-protocol §1.3](data-protocol.md#13-the-write-action)): a form binding
   creates (`POST`; a form's `method` is a `rest` source's); a `write` action's
-  `create` is `POST`, `delete` is `DELETE`, `update` is `PATCH` where the engine
-  updates (a declared engine does not). A form binding that names its own
+  `create` is `POST`, `delete` is `DELETE`, `update` is `PATCH` (or the method the engine's `write.update` declares) where
+  the engine updates. A form binding that names its own
   `connector` writes through that connection;
 - a declared pre-flight (`resolve.path`): its path, with `GET`;
 - a connection no source calls: an empty list, and a warning (`CONNECTION_UNUSED`).
@@ -331,10 +342,10 @@ Who may enter the app — a **declaration**, not addresses.
 |---|---|---|
 | `required` | `false` | Visitors must sign in before any page renders. |
 | `topology` | `app` | `app` — the app's own door (a session server signs visitors in by the methods below); `external` — an issuer the app names signs them in. |
-| `methods` | `[]` | `app` only: the ways in — `password`, `phiwebs` (a PhiWebs account), `google`, `github`, `microsoft`. |
+| `methods` | `[]` | `app` only: the ways in — `password`, `google`, `github`. A sign-in at any other provider is an `external` issuer (below), not a method: `microsoft` and `phiwebs`, which earlier drafts listed, are **removed** and a reader MUST refuse a document that names them. |
 | `registration` | `closed` when `required`, else `open` | `app` only: who may make an account — `open` (anyone), `invite` (only with an invitation the owner sent), `closed` (nobody: the accounts are the ones the owner made or assigned). See below. |
-| `connections` | `{}` | `app` only, keyed by a social method that is also in `methods`: `{ owner: "shared" \| "own", clientId?, tenant? }`. `own` MUST name its `clientId`. |
-| `issuer` | — | `external` only, REQUIRED there: `{ issuer, clientId, scopes = ["openid","profile","email"], audience?, authorizeUrl?, tokenUrl?, jwksUri? }`. |
+| `connections` | `{}` | `app` only, keyed by a social method that is also in `methods`: `{ owner: "shared" \| "own", clientId? }`. `own` MUST name its `clientId`. The member is closed: a `tenant` is refused. |
+| `issuer` | — | `external` only, REQUIRED there: the external issuer, below. |
 | `claims` | `{ subject: "sub", email: "email", name: "name" }` | Which token claims carry the subject, email, name and (optionally) roles. |
 | `access` | — | Optional `{ roles[], rules[{ subject, model, rule }] }` beside the identity: who may do what with the app's records (§`access` below). A reader removes it before validating the identity. |
 
@@ -345,7 +356,7 @@ Rules (the first three are in the schema):
 1. `topology: "external"` requires `issuer` and forbids `methods` and
    `connections`.
 2. `topology: "app"` forbids `issuer`.
-3. `connections` keys are social methods (`google`, `github`, `microsoft`).
+3. `connections` keys are social methods (`google`, `github`).
 4. Every `connections` key MUST also be in `methods`. *(Beyond the schema.)*
 5. `required: true` with no method (and, for `external`, no usable issuer) is
    **allowed** — it records an unanswered question, and an editor SHOULD ask
@@ -382,6 +393,33 @@ by the owner (an assignment, or the invitation that made the account) and
 carried in the principal's `roles` ([session-protocol §8](session-protocol.md#8-the-session-server-informative)).
 Registering gives an account no role. An app whose data belongs to a team
 SHOULD grant it to a declared role (`squad`), not to bare `member`.
+
+**The external issuer.** `topology: "external"` signs visitors in at any
+OpenID Connect issuer, named by address; the format names no provider. An
+issuer that serves several tenants carries the tenant **in its address**
+(`https://login.example.com/<tenant>/v2.0`), never in a separate member.
+`issuer` is closed:
+
+| Member | Meaning |
+|---|---|
+| `issuer` | REQUIRED. The issuer's address (its `iss`, and the base of OIDC discovery). |
+| `clientId` | REQUIRED. The app's public client id. |
+| `scopes` | What to ask for; default `["openid","profile","email"]`. |
+| `audience` | The audience the issuer's tokens for the app's own API carry; a session server checks it. |
+| `doorScope` | The scope the **door token** is asked for, when the app's own session server gates receipts ([session-protocol §3.4](session-protocol.md#34-the-door-token)). Stated, never derived from `audience`: without it the app has no door token. |
+| `resource` | The app's own resource indicator ([RFC 8707](https://www.rfc-editor.org/rfc/rfc8707)), sent as `resource=` on the authorize, code and refresh requests ([session-protocol §3.6](session-protocol.md#36-resources-one-token-per-api)). |
+| `apiBase` | The app's own API base: the address its own records are served under (`<apiBase>/records/…`). A `rest` source under it carries the visitor's token ([session-protocol §7](session-protocol.md#7-credentials-on-requests)); declaring it also makes a connector-less `entity` source the app's own records. |
+| `refresh` | `false`: the publisher does not add `offline_access` to the scopes, so no refresh token is asked for. Absent or `true`: it adds it. |
+| `authorizeUrl`, `tokenUrl` | The issuer's endpoints, stated; when both are present a runner skips discovery. |
+| `jwksUri` | Where the issuer's signing keys are, for a session server that verifies the token. Else found by discovery. |
+
+A publisher turns the declaration into the envelope's `auth.json`
+([session-protocol §2](session-protocol.md#2-authjson)); an `external` app
+therefore has a door on a static host. A validator warns when an app requires
+sign-in (or grants records to a signed-in visitor) but names no way in
+(`AUTH_NO_WAY_IN`: no `methods` for the `app` topology), and when a password
+door does not state `registration` (`REGISTRATION_UNSTATED`, naming the default
+the app gets).
 
 A producer of an older shape (`{ tenantId, clientId, scopes }`) wrote vendor
 registration data, not a declaration; a reader MUST NOT guess an identity from
@@ -429,7 +467,8 @@ visitor sees their own; staff see and change all of them.
 | `view` | `GET /records/<model>/<id>` |
 | `update` | `PATCH /records/<model>/<id>` |
 | `delete` | `DELETE /records/<model>/<id>` |
-| `count` | the plain, unfiltered `count` — a number, never a row; a filtered `count` and `aggregate` need `list` |
+| `count` | the plain, unfiltered `count` — a number, never a row; a filtered `count` and an `aggregate` over every record need `list` or `aggregate` |
+| `aggregate` | `count`, `sum`, `avg` and `groupBy` **over every record, and never a record** — likes per item, votes per option, without the list of who voted ([data-protocol §2.3](data-protocol.md#23-aggregates)). Its limits are the rule's `aggregate` member, below. |
 | `read` | `list` and `view` |
 | `write` | `create`, `update` and `delete` |
 
@@ -477,6 +516,42 @@ A `$caller.email` match is only as strong as the e-mail behind the session: a
 session server MUST compare it only with an address it verified (or that its
 identity provider asserts is verified), never with one a registration form
 took unchecked.
+
+**`aggregate` — numbers without records.** A rule that grants `aggregate`
+lets its subject ask for every count, sum, average and `groupBy` over **every**
+record of the model, and never read one. A public poll can show the votes per
+option without ever listing who voted:
+
+```json
+{ "subject": "public", "model": "Vote", "rule": "aggregate",
+  "aggregate": { "fields": ["option"], "minGroup": 3 } }
+```
+
+| Member | Meaning |
+|---|---|
+| `fields` | REQUIRED. The entity's fields a request may count **by**: a `groupBy`, a summed or averaged `field`, and a `filter` field. A name that is not a declared field is an error. |
+| `minGroup` | A whole number ≥ 1, default 1. A group with fewer records than this is left out of a grouped answer. With `minGroup` above 1 a filter is limited to one `eq` on a listed field, so a small group cannot be isolated by narrowing. |
+
+A server enforces them on a caller whose **only** grant on the model is
+`aggregate` (no `list` of every record):
+
+- a `groupBy`, a summed or averaged `field`, or a `filter` field outside
+  `fields`, and any `search`, are refused `403 FORBIDDEN`;
+- **an identity field is never allowed, listed or not**: a field that says who
+  a record is about or by (the server-set `owner` or `ownerName`, a field of type `email` or whose
+  name ends in `email`, a field a `match` names, a field whose name says it
+  names a person — `createdBy`, `author`, `user`, `voter`, `person`, `upn` and
+  their `…Id` / `…Name` forms; the reference contracts' `isIdentityField`) is refused even when `fields` lists it,
+  because a count by it says who did what. A validator reports such a field as
+  an error (`APP_ACCESS_AGGREGATE`);
+- without `aggregate.fields` the grant answers the **plain total** only;
+- `aggregate` options on a rule that does not grant `aggregate` are ignored,
+  and a validator warns.
+
+A caller who may `list` every record keeps every query: `aggregate` limits
+only a grant that has nothing else. An `aggregate` source on a model that a
+stranger may aggregate is not marked `requiresSession`
+([data-protocol §2.6](data-protocol.md#26-sources-that-need-a-session)).
 
 **How a server decides.**
 

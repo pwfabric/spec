@@ -131,6 +131,14 @@
           }
         }
       }
+    },
+    "apps": {
+      "description": "Where sibling apps live, for a page that runs on its own: app id to base address. A link app:<appId>/<page> is rewritten to the base address plus /<page>.",
+      "type": "object",
+      "additionalProperties": {
+        "type": "string",
+        "minLength": 1
+      }
     }
   }
 }
