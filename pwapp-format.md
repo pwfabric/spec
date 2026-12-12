@@ -13,6 +13,9 @@ and the compiled block and engine modules the pages use). This document
 specifies the served folder, the shell's obligations, the import map, and
 `publish.json`, the record of what a published app was resolved against.
 
+An app can also travel as **data only**, for a host that already carries the
+runtime: see [app-manifest](app-manifest.md).
+
 Schema: [`schemas/pwapp-format.schema.json`](schemas/pwapp-format.schema.json)
 (for `publish.json`; hand-written, no reference schema exists).
 
@@ -742,6 +745,20 @@ every painted page of an app in a browser at a phone and a desktop width
 error, no painted node drawn again while its data is still loading (but a
 block named as drawing different markup on a wider window, at a wider
 window), and no frame stylesheet left after the update.
+
+**The result of the check.** A hydration check reports one `status` per run
+(`hydration.status` in the reference CLI's `--json` report, beside `ok`,
+`lines` and, for a skip, `reason`):
+
+| `status` | Meaning |
+|---|---|
+| `passed` | Every painted page, at every width, hydrated as above. |
+| `failed` | A page did not, or the check could not run (no browser). |
+| `skipped` | Nothing was checked, because the app has **no first paint to hydrate**: it requires sign-in, so who is signed in decides its first frame and the build paints none. The report says `SKIPPED, not checked` and gives the reason. |
+
+A skip is **not a pass**: a tool that reports a gated app as hydrated has
+claimed something it did not look at. A skip does not fail the run (`ok` is
+true, the exit code unchanged).
 
 **Blocks.** A block's render MUST be pure: the same output wherever it runs.
 Browser APIs (`window`, `document`, `navigator`, `matchMedia`, storage, layout

@@ -123,8 +123,48 @@ the framing page pushes a page and the project theme into the running app.
 The bridge gives the framing origin the same power over the preview that the
 author already has over the app's source. It gives no other origin anything.
 
+## 6. App files edited in a library
+
+An app MAY let a site's maintainers change some of its JSON files — words,
+colours, a picture's address, the order of blocks — from a document library,
+without a rebuild ([app-manifest §6](app-manifest.md#6-the-edit-policy)). This
+is a new way for text to reach a running page, so the host holds the line:
+
+- **The policy decides, the host enforces.** Only the files
+  `app/definitions/edit-policy.json` lists, only at the paths and within the
+  values it allows, and **nothing the policy cannot open** — data sources,
+  queries, connections, routes, access rules, identity, scripts, actions,
+  addresses, block types. A host MUST judge an edited file against the
+  **bundled** copy with the reference judge (`checkEditedFile` of
+  `@pwfabric/contracts/edit-policy`, or an implementation with the same
+  verdicts) before drawing it, and a file that fails is **refused whole**: the
+  host keeps the bundled file and reports why. An edit never reaches the page
+  half applied.
+- **Plain values.** An edited string holds no markup (`<`, `>`) and no
+  `{{…}}` binding expression: an expression would read data the page did not
+  bind. A picture address is `https:` with no user information, or a small
+  `data:image/` address; a font is a family the app's own theme declares.
+- **The app-files host surface.** A block that lets an administrator edit the
+  files (an administration block) never fetches them and never sees a token.
+  The host provides, per page, `globalThis.__pwfabric_appfiles_io`:
+
+  | Member | Does |
+  |---|---|
+  | `policy()` | The app's edit policy. |
+  | `bundled(file)` | The shipped copy of a declared file. |
+  | `read(file)` | The copy the library holds (the remembered one of this identity, refreshed). |
+  | `write(file, text)` | Judges `text` against the shipped copy; on a pass `PUT`s it to the library **with the signed-in person's own token**; then refreshes the remembered copy of that identity. A path the policy does not declare, or text that does not pass, is refused and **nothing is sent**. |
+
+  The token stays with the host: the library authorises the write, so a person
+  who may not write there cannot, whatever the page does.
+- **The remembered copy is per identity.** The copy of a file a host remembers
+  (to draw the next page without asking again) is keyed by the signed-in
+  identity, so one person's edit is never drawn to another.
+
 ## Conformance
 
+- `examples/edit-policy/{valid,invalid}/*.json` — the policy; the rule that no
+  allowed path runs through a locked segment is checked as code.
 - `examples/pwapp-format/{valid,invalid}/*.json` carry `publish.json` with and
   without a well-formed `csp`.
 - In the engine repository, the CLI's browser end-to-end test serves the
