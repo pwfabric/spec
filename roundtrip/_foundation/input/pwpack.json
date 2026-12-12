@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "formatVersion": "1.0",
   "engines": {
-    "pwfabric": ">=2.2 <4"
+    "pwfabric": ">=2.2 <5"
   },
   "requires": [],
   "license": {

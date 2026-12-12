@@ -9,14 +9,14 @@
   "info": [],
   "layout": "canonical",
   "files": 6,
-  "contentHash": "sha256:77c75f58f40ba97af2173c1dcf3c89cda87f03d4f2c0151db894990b055c5c9d",
-  "archiveSha256": "sha256:0553c57d502aef2880d3a5743ec45c8b0540d356b8cc9ed1ebd5a2c7416ba537",
+  "contentHash": "sha256:51dba6d161c1cdbed48bf9e7797360ef840d01f9844b7ecaad3f29f4f0deb5ad",
+  "archiveSha256": "sha256:d9a4619e37d2a9cfd5fa817338f71197202d70491b112a77ba5307dae1583191",
   "atoms": [],
   "pins": [
     {
       "id": "@pwpack/fixture/foundation",
       "version": "1.0.0",
-      "hash": "sha256:1e45edcaa68bef56b8789f31f9f2a9ca49f887eb22dd2d1dae1aeabf4ff1a42a",
+      "hash": "sha256:95ee0b52c596dd379bf7d9e211ff48ec8962952c4b2bd907b62a4f5e0a8de1a8",
       "from": "_foundation"
     }
   ]
