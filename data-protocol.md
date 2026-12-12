@@ -142,6 +142,7 @@ An action is one of:
 | `{ "type": "hideBlock", "blockId": id }` | Hides that block. |
 | `{ "type": "navigate", "url": u }` | Goes to `u`. Only a relative URL or an `http(s)` URL is followed; any other scheme is refused. A root-relative `u` is an app link: a runner rewrites it into its router's form ([envelope §3](envelope.md#3-routing-and-links)). A `u` whose page is an expression (`{{item.url}}`) is checked like a link from data ([receipt §2.1](receipt.md#21-links)) once resolved. A host MAY handle the navigation in place first. |
 | `{ "type": "write", "sourceId": id, "op": o, "id"?: r, "values"?: {…}, "statusKeys"?: {…}, "onSuccess"?: […] }` | Creates, updates or deletes one record of that source (§1.3). |
+| `{ "type": "download", "connection": c, "path": p, "filename"?: n, "loadingKey"?: k, "errorKey"?: k }` | Fetches the file at `p` through the connection `c` — with the visitor's token, by the connection's engine ([connector-manifest §3.7](connector-manifest.md#37-media-and-downloads)) — and saves it under `n`, else under the name the server gave it, else the last segment of `p`. `loadingKey` names the state key set to `true` while the file is fetched, `errorKey` the state key that receives the failure's reason; a failure is also written to the console, never silent. A connection whose engine cannot download answers the failure. It is also an action of a write's `onSuccess`. |
 | `{ "type": "auth:signIn", "method"?: m }` | Asks the host to sign the visitor in — by `m`, or the host's choice ([session-protocol §6](session-protocol.md#6-identity-on-the-page)). |
 | `{ "type": "auth:register", "method"?: m }` | Asks the host to make the visitor an account. |
 | `{ "type": "auth:signOut" }` | Asks the host to sign the visitor out. |
@@ -232,7 +233,7 @@ a write-only source read (§4.4).
 | `query` | `{ filter?, sort?, pagination? }` (§3). |
 | `serverQuery` | `rest`: `true` when the endpoint is a collection of record endpoints (§5) that applies the query itself: the runtime sends the query as the list parameters of §5.1 and binds the rows as answered, without applying it again (§3.1). The own-records rewrite (§2.2) writes it; an author MAY write it on a `rest` source whose API speaks §5.1. |
 | `entityType`, `connector` | `entity`: which collection, and which connection serves it. |
-| `aggregate` | `entity`: `{ fn: count \| sum \| avg, field?, filter? }` — ask for one number instead of rows (§2.3). |
+| `aggregate` | `entity`: `{ fn: count \| sum \| avg, field?, filter?, groupBy? }` — ask for one number instead of rows, or one number per value of `groupBy` (§2.3). |
 | `staticData` | `static`: the data itself. When it is an array and the source has a `query`, the query is applied to it like to fetched rows (§3). Any other value is bound as written. It is bound from the page's first frame — it is in the receipt, so nothing waits for it and nothing under it moves when it arrives. |
 | `refreshInterval` | Re-fetch period. |
 | `fallback` | Sample data, bound only when **nothing is connected** to serve the source — the source's `query` is applied to it (§2.5). Never bound for a real failure. |
@@ -291,6 +292,25 @@ An `entity` source with `aggregate` binds `{ fn, field?, value, count }`, so
 `GET <collection>/count` (plain count) or
 `GET <collection>/aggregate?fn=<fn>&field=<field>&filter=<json>`, answered
 `{ data: { fn, field?, value, count } }` (or the bare object).
+
+**Grouped.** With `groupBy: "<field>"` the source asks for one number **per
+value** of that field — likes per item, votes per option — and binds, beside
+`value` and `count` (which stay the overall figures), `groupBy` and
+`groups`: `[{ key, value, count }]`, one entry per distinct value, in order of
+first appearance. `key` is the grouped field's value as text; `value` is the
+`fn` over that group's rows (`null` when a numeric `fn` finds nothing to
+reduce); `count` its rows. Over HTTP the request adds `groupBy=<field>`
+(always the `aggregate` route: a grouped count is not a plain count), and the
+answer carries `groups` in `data`; a reader that finds `groups` that is not a
+list of `{ key, value, count }` treats the answer as invalid. A runtime that
+binds a source with `groupBy` and has no `groups` yet binds `[]`, never
+`undefined`.
+
+An aggregate counts without ever returning a record, so who may ask is a
+separate grant, the `aggregate` verb
+([definitions, `access`](definitions.md#access)): a server answers a caller
+holding only that verb with totals and groups, and refuses a request that
+would single people out (`403 FORBIDDEN`).
 
 ### 2.4 Row fields
 
@@ -455,9 +475,37 @@ A filter node with no `value` sets no constraint and matches every row. Its
 `and` and `or` children still apply. This is what an emptied state value
 leaves behind (§1.1).
 
-For `rest` sources without `serverQuery` and for declared engines the query
-is never sent. An engine built on the reference HTTP connector without a
-declaration sends it as the list query parameters of §5.1.
+**Free text and lookups.** An `entity` source's `query` MAY also carry:
+
+- `search` — free text. A row is kept when its text fields between them hold
+  **every word** of it, each word compared as `contains` compares text (above).
+  An empty or absent `search` is no constraint. A connection that maps `search`
+  to its API's own search (a declared engine's `query.search` or `search`,
+  [connector-manifest §3.3](connector-manifest.md#33-the-query-put-to-the-api))
+  sends the text there; every other source applies it to the rows in the
+  runtime. An own-records source sends it as the `search` list parameter (§5.1).
+- `expand` — lookups: `[{ field, entity, map, key?, idKey? }]`. A row's `field`
+  holds the id of a record of `entity` on the same connection — one id, a list
+  of ids, or a list of objects that carry the id under `idKey` (default `id`);
+  `key` is the target's id field (default `id`). `map` is
+  `{ "<target field>": "<row field>" }`: the row gets each named field of the
+  target record. A list of ids gives a list of values; a target that is missing
+  maps to nothing (the row field is left unset), never to the id. Each target
+  collection is read once per query, whatever the number of rows.
+
+Sources MAY read one another: a source whose query expression names another
+source's rows (`{{slice(pluck(other, 'id'), 0, 25)}}`) waits until that source
+has settled.
+
+For `rest` sources without `serverQuery` the query is never sent. A **declared
+engine** puts the part of the query its declaration maps to its API
+([connector-manifest §3.3](connector-manifest.md#33-the-query-put-to-the-api))
+and the runtime applies the rest to the rows, as above; with no `query`
+mapping the whole query is applied in the runtime. An engine built on the
+reference HTTP connector without a declaration sends it as the list query
+parameters of §5.1. A filter that is exactly `<recordKey> eq <value>`, where
+the declaration names `recordKey`, reads that **one** record by its address
+(`<collection>/<value>`) instead of the collection.
 
 ### 3.1 Queries the server applies
 
@@ -541,8 +589,10 @@ Where the record goes:
 
 A server SHOULD accept the record itself as the body and MAY also accept a lone
 `{ data: { … } }` wrapper. Over a declared engine, creates `POST` (wrapped in
-`write.bodyWrap` when set), deletes `DELETE <collection>/<id>`, and updates are
-unsupported.
+`write.bodyWrap` when set), deletes `DELETE <collection>/<id>`, and updates
+go as the declaration's `write.update` says
+([connector-manifest §3.2](connector-manifest.md#32-requests)); a declaration
+without it leaves the update unsupported, and the runtime reports that.
 
 ### 4.2 `statusKeys`
 
@@ -611,6 +661,16 @@ After a successful write the runtime fetches every source again (the
 then it resolves the binding's `onSuccess` actions (§4) and runs them; then, when `successRedirect` is set, it resolves it (§4) and navigates. A failed
 write refreshes nothing.
 
+**A failed write is never silent.** Besides setting the binding's `statusKeys`
+(§4.2) and writing the reason to the console, a browser runtime dispatches a
+`CustomEvent` named **`pw-write-failed`** on `window`, whose `detail` is
+`{ sourceId, op, reason, detail, retry }`: the source and operation that
+failed, the failure's reason code (as `statusKeys.reason` would read it), its
+text, and `retry`, a function that runs the same write again. A host page
+listens to it to show one notice with a "retry"; a page whose form already
+shows the failure through its `statusKeys` is not required to do more, and a
+runtime with no `window` dispatches nothing.
+
 **Write-only sources.** A source that is only ever written to is never
 fetched — not on load and not in the refresh after a write — though it stays
 declared as the write target. A source is write-only when:
@@ -644,7 +704,7 @@ visitor's credential on `x-app-session` or `Authorization: Bearer`.
 | `POST` | `/records/<entityType>` | the record | `201 { data: Record }` |
 | `PATCH` | `/records/<entityType>/<id>` | partial record | `{ data: Record }` |
 | `DELETE` | `/records/<entityType>/<id>` | — | `{ data: { id, deleted: true } }` |
-| `GET` | `/records/<entityType>/count` and `/aggregate` | — | §2.3 |
+| `GET` | `/records/<entityType>/count` and `/aggregate?fn&field&filter&groupBy` | — | §2.3 |
 
 `Record` is `{ id, …fields }`; a server MAY add `entityType`, `createdAt` and
 `updatedAt`, and spreads the stored fields at the top level. A `POST` and a
@@ -674,6 +734,7 @@ A runtime reading a collection sends its query (§3) as query parameters:
 | `sort` | `<field>:<asc\|desc>` pairs, comma-separated, first is primary — `sort=price:asc,name:desc` | SHOULD honour |
 | `filter` | the §3 filter object as JSON text, URL-encoded — `filter={"field":"status","operator":"eq","value":"open"}` | MUST honour (a `serverQuery` source does not filter again) |
 | `include` | related collections to embed, comma-separated | MAY ignore |
+| `search` | free text (§3): a record matches when its text fields between them hold every word, compared as `contains` compares | SHOULD honour; a runtime does not apply it again to a `serverQuery` source |
 
 A server applies `filter`, then `sort`, then cuts the page with `offset` and
 `limit`; a page cut before filtering is not the page the runtime asked for.
