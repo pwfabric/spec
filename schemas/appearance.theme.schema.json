@@ -46,6 +46,9 @@
         },
         "textOnPrimary": {
           "type": "string"
+        },
+        "selected": {
+          "type": "string"
         }
       },
       "additionalProperties": {

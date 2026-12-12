@@ -112,6 +112,7 @@ The members are open; these are the ones readers use:
 | `jsonSchema` | object | SHOULD | The value's **shape**, in the subset below. A runtime applies it before the block renders; a validator checks receipts against it. |
 | `bindable` | boolean | no | `false`: the prop takes a literal only; a `{{…}}` expression in it, at any depth, is not resolved and renders as written, and a validator MAY warn about one ([below](#checking-placed-props)). Absent means bindable. |
 | `copy` | boolean | no | `true`: the prop is words a visitor reads — a label, a heading, an accessible name. They are the app's to write, in its language ([below](#words-a-block-draws)). A copy prop SHOULD have no `default`, or `""`; a validator MAY warn when a placed block shows a non-empty default of one (`BLOCK_DEFAULT_COPY`). |
+| `siteEditable` | boolean or object | no | `true`: a site editor — a person who maintains the app's content in a library, not its author — may change this prop of a placed block, within the prop's `jsonSchema`. An object is `true` plus narrowing keywords of the same subset (`{ "maximum": 8 }`): the editor's values must also fit it, and a bound that is stricter than the prop's own wins. A prop without it is locked to the editor. The prop is changeable only in a file whose [edit policy](app-manifest.md#6-the-edit-policy) sets `blocks.siteEditable`. |
 | `withChildren` | boolean | no | `false`: the block reads the prop only when the placed block has no `children`. A block with two modes — its own props (a list fed by `items` and field mappings) or its children (a template a `repeat` draws per item, [receipt §2](receipt.md#2-block-node)) — draws the children when it has both, and such a prop then does nothing; a validator MAY warn about one set beside children (`BLOCK_PROP_WITH_CHILDREN`, [below](#checking-placed-props)). Absent: the prop is read either way. |
 | `description` | string | SHOULD | When and how to set the prop: what it changes on screen, and which value to pick when. A composer reads it to choose a value. One or two sentences, not a restatement of `type`. |
 
@@ -322,7 +323,7 @@ of a table of contents' title — it declares a **look token** in
 | Member | Meaning |
 |---|---|
 | `name` | camelCase, letters and digits (`^[a-z][a-zA-Z0-9]*$`). |
-| `type` | `color`, `length`, `number`, `fontWeight` or `lineHeight`: what a value must be. |
+| `type` | `color`, `length`, `number`, `fontWeight`, `lineHeight` or `fontFamily`: what a value must be. A `fontFamily` value is a font stack (`"Name", system-ui, sans-serif`) or `var(--…)`. |
 | `default` | The CSS value the block draws when no theme sets the token. |
 | `description` | One line: what the knob changes. |
 
