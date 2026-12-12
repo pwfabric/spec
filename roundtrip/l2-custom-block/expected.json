@@ -9,8 +9,8 @@
   "info": [],
   "layout": "canonical",
   "files": 6,
-  "contentHash": "sha256:3e803fccbc6e667444d74d7ecd758c534d4c9b35a8f2ef55a99b561af4831952",
-  "archiveSha256": "sha256:3c5e540f0fcbef80a14d9bf5b10cfa406dc68e4a6ba3e70441383b344ffcf9ee",
+  "contentHash": "sha256:eeeab5ebca11eed63faf312904724ec0b3c1e53a892bd48b9122bedc0fb867d4",
+  "archiveSha256": "sha256:dfe64bdf4c94e68246748f9158c4f28d7bb1e1cbc4c2506a4978904eeb7e5011",
   "atoms": [
     {
       "kind": "block",
@@ -21,7 +21,7 @@
     {
       "id": "@pwpack/fixture/foundation",
       "version": "1.0.0",
-      "hash": "sha256:1e45edcaa68bef56b8789f31f9f2a9ca49f887eb22dd2d1dae1aeabf4ff1a42a",
+      "hash": "sha256:95ee0b52c596dd379bf7d9e211ff48ec8962952c4b2bd907b62a4f5e0a8de1a8",
       "from": "_foundation"
     }
   ]

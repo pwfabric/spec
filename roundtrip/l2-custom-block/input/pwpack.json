@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "formatVersion": "1.0",
   "engines": {
-    "pwfabric": ">=2.2 <4"
+    "pwfabric": ">=2.2 <5"
   },
   "requires": [
     {
@@ -15,7 +15,7 @@
     {
       "id": "@pwpack/fixture/foundation",
       "version": "1.0.0",
-      "hash": "sha256:1e45edcaa68bef56b8789f31f9f2a9ca49f887eb22dd2d1dae1aeabf4ff1a42a"
+      "hash": "sha256:95ee0b52c596dd379bf7d9e211ff48ec8962952c4b2bd907b62a4f5e0a8de1a8"
     }
   ],
   "license": {
