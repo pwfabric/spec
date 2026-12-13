@@ -3,7 +3,7 @@
   "loginUrl": "/login",
   "providers": [
     {
-      "method": "facebook"
+      "method": "Facebook Login"
     }
   ]
 }

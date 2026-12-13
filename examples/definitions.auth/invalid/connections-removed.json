@@ -1,9 +1,10 @@
 {
+  "topology": "app",
   "methods": [
     "password"
   ],
   "connections": {
-    "password": {
+    "google": {
       "owner": "shared"
     }
   }

@@ -2,14 +2,23 @@
   "required": true,
   "topology": "app",
   "methods": [
-    "password",
-    "google"
+    "password"
   ],
-  "connections": {
-    "google": {
-      "owner": "shared"
+  "providers": [
+    {
+      "id": "google",
+      "label": "Google",
+      "kind": "oidc",
+      "issuer": "https://id.example",
+      "clientId": "abc",
+      "scopes": [
+        "openid",
+        "email",
+        "profile"
+      ],
+      "clientType": "confidential"
     }
-  },
+  ],
   "claims": {
     "subject": "sub",
     "email": "email",

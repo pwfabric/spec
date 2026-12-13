@@ -8,7 +8,7 @@
         "theme.typography.fontFamily": { "font": true }
       }
     },
-    "pages/home.receipt.json": {
+    "surfaces/home.receipt.json": {
       "paths": { "blocks.id:hero.props.title": { "text": true } },
       "blocks": { "siteEditable": true, "removable": ["promo"], "reorderable": ["main"] }
     }

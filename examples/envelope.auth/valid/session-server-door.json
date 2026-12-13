@@ -6,10 +6,12 @@
   "sessionUrl": "https://api.example.com/v1/session",
   "providers": [
     {
-      "method": "github"
+      "method": "github",
+      "label": "GitHub"
     },
     {
-      "method": "google"
+      "method": "google",
+      "label": "Google"
     }
   ],
   "methods": [

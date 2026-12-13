@@ -80,15 +80,26 @@
       "minLength": 1
     },
     "providers": {
+      "description": "The provider buttons of the app door, in the order the app declared them: `method` is the declared provider's `id`; `label` and `labelKey` word the button.",
       "type": "array",
       "items": {
         "type": "object",
         "properties": {
           "method": {
-            "enum": [
-              "google",
-              "github"
-            ]
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9-]{0,39}$",
+            "not": {
+              "const": "password"
+            }
+          },
+          "label": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "labelKey": {
+            "type": "string",
+            "pattern": "^[A-Za-z][A-Za-z0-9_.-]{0,79}$"
           }
         },
         "required": [
