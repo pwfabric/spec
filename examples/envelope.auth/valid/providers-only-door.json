@@ -2,10 +2,13 @@
   "provider": "platform",
   "providers": [
     {
-      "method": "google"
+      "method": "google",
+      "label": "Google"
     },
     {
-      "method": "github"
+      "method": "github",
+      "label": "GitHub",
+      "labelKey": "gate.provider.github"
     }
   ],
   "startUrl": "/_auth/start",

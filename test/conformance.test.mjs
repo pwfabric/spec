@@ -22,7 +22,7 @@ import { describe, expect, it } from 'vitest'
 import Ajv2020 from 'ajv/dist/2020.js'
 import addFormats from 'ajv-formats'
 import { patternFindings } from '../scripts/pattern-rules.mjs'
-import { appManifestFindings, catalogueFindings, connectionFindings, editPolicyFindings, envelopeFindings, fontFindings, layoutFindings, planFindings } from '../scripts/app-rules.mjs'
+import { appManifestFindings, authFindings, catalogueFindings, connectionFindings, connectorFindings, editPolicyFindings, envelopeFindings, fontFindings, layoutFindings, planFindings } from '../scripts/app-rules.mjs'
 
 const SPEC_ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
 
@@ -56,6 +56,8 @@ const RULES = {
   'app-manifest': appManifestFindings,
   'edit-policy': editPolicyFindings,
   'definitions.connections': connectionFindings,
+  'definitions.auth': authFindings,
+  'connector-manifest': connectorFindings,
 }
 
 /** Documents past 1.0; every other one states `formatVersion: "1.0"`. */

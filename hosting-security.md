@@ -130,8 +130,16 @@ colours, a picture's address, the order of blocks — from a document library,
 without a rebuild ([app-manifest §6](app-manifest.md#6-the-edit-policy)). This
 is a new way for text to reach a running page, so the host holds the line:
 
+- **An allowlist of files comes first.** Whatever the policy says, only
+  `appearance.json`, `navigation.json`, `layout.receipt.json`,
+  `surfaces/**/*.receipt.json` and `messages/*.json` can come from a library
+  ([app-manifest §6](app-manifest.md#6-the-edit-policy)). `auth.json`,
+  `connections.json`, the engine and connector declarations, `definitions/`,
+  `project.json`, `pwpack.json` and the edit policy itself are never read from
+  a library, and a host MUST refuse an edited copy of one even if a policy
+  names it.
 - **The policy decides, the host enforces.** Only the files
-  `app/definitions/edit-policy.json` lists, only at the paths and within the
+  `app/definitions/edit-policy.json` lists (within that allowlist), only at the paths and within the
   values it allows, and **nothing the policy cannot open** — data sources,
   queries, connections, routes, access rules, identity, scripts, actions,
   addresses, block types. A host MUST judge an edited file against the
@@ -156,7 +164,9 @@ is a new way for text to reach a running page, so the host holds the line:
   | `write(file, text)` | Judges `text` against the shipped copy; on a pass `PUT`s it to the library **with the signed-in person's own token**; then refreshes the remembered copy of that identity. A path the policy does not declare, or text that does not pass, is refused and **nothing is sent**. |
 
   The token stays with the host: the library authorises the write, so a person
-  who may not write there cannot, whatever the page does.
+  who may not write there cannot, whatever the page does. The library's address
+  is `https` (loopback `http` only for development): the host never sends the
+  person's token to another `http:` address and says why.
 - **The remembered copy is per identity.** The copy of a file a host remembers
   (to draw the next page without asking again) is keyed by the signed-in
   identity, so one person's edit is never drawn to another.

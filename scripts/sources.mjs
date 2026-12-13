@@ -126,7 +126,7 @@ function identityPatch(schema) {
         required: ['issuer'],
         properties: {
           methods: { maxItems: 0 },
-          connections: { maxProperties: 0 },
+          providers: { maxItems: 0 },
         },
       },
       else: { not: { required: ['issuer'] } },

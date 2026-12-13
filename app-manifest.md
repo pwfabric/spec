@@ -219,7 +219,7 @@ else is locked.
         "theme.typography.fontFamily": { "font": true }
       }
     },
-    "pages/home.receipt.json": {
+    "surfaces/home.receipt.json": {
       "paths": { "blocks.id:hero.props.title": { "text": true } },
       "blocks": { "siteEditable": true, "removable": ["promo"], "reorderable": ["main"] }
     }
@@ -249,15 +249,33 @@ trailing `**` one or more.
 | `font` | a CSS font stack whose **first family** the app's own theme declares (`theme.fonts[].family`). |
 | `shape` | it fits this JSON-Schema subset ([block-manifest](block-manifest.md#prop-shape)); a text must also be plain (at most 2000 characters unless `maxLength` says less). |
 
+**Editable files.** Whatever a policy says, only these files can ever come from
+a library (an allowlist): `appearance.json`, `navigation.json`,
+`layout.receipt.json`, `surfaces/**/*.receipt.json` (a page's receipt, in its
+folder when its key is nested) and `messages/*.json`. Every other file of the
+envelope carries trust and is **never** editable: `auth.json` (who may sign in,
+and where), `connections.json` (what the app may reach), the engine and
+connector declarations, `definitions/` files, `project.json`, `pwpack.json`,
+and the edit policy itself. A path with `..` or a backslash is not a file.
+
 **Never editable.** A path with any of these segments is refused as a
 **policy**: `capabilities`, `dataSources`, `query`, `filter`, `connector`,
 `connection`, `connections`, `entityType`, `entities`, `routes`, `addresses`,
 `access`, `rules`, `auth`, `identity`, `scripts`, `actions`, `url`, `endpoint`,
-`headers`, `token`, `secret`, `type`. A wildcard never opens them: they are
-enforced on the concrete path too. A policy that is not `version` 1, whose
-`source.url` is not `https://` or lacks `{file}`, that names a file that is
-not an envelope `.json` file name, that allows a locked path, or whose rule has
-none of `shape`, `format`, `font` or `text`, is itself invalid.
+`headers`, `token`, `secret`, `type`; the places a credential, a code or a
+visitor is sent to, and who the app is: `tokenUrl`, `authorizeUrl`, `jwksUri`,
+`issuer`, `loginUrl`, `registerUrl`, `logoutUrl`, `sessionUrl`, `startUrl`,
+`gatewaySessionUrl`, `gatewayLogoutUrl`, `apiBase`, `resource`, `scopes`,
+`doorScope`, `host`, `engine`, `clientId`, `redirectUri`; and a sign-in
+provider's members: `providers`, `userinfoUrl`, `emailLookup`,
+`authorizeParams`, `clientType`, `clientAuth`, `scopeSeparator`, `pkce`. A
+wildcard never opens them: they are enforced on the concrete path too. A policy
+that is not `version` 1, whose `source.url` is not `https://` or lacks `{file}`,
+that names a file outside the editable files above, that allows a locked path,
+or whose rule has none of `shape`, `format`, `font` or `text`, is itself
+invalid. (Engine 4.0 refused a policy only for a locked path; a policy that
+listed `auth.json`, `connections.json` or another trust-bearing file is refused
+since 4.1: move the setting out of the library.)
 
 **Judging an edit.** The judge diffs the edited file against the **bundled**
 one and accepts it only when **every** difference is allowed. A file that is

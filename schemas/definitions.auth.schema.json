@@ -23,9 +23,7 @@
       "items": {
         "type": "string",
         "enum": [
-          "password",
-          "google",
-          "github"
+          "password"
         ]
       }
     },
@@ -37,32 +35,184 @@
         "closed"
       ]
     },
-    "connections": {
-      "default": {},
-      "type": "object",
-      "propertyNames": {
-        "enum": [
-          "google",
-          "github"
-        ]
-      },
-      "additionalProperties": {
+    "providers": {
+      "default": [],
+      "type": "array",
+      "items": {
         "type": "object",
         "properties": {
-          "owner": {
-            "default": "shared",
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9-]{0,39}$"
+          },
+          "label": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "labelKey": {
+            "type": "string",
+            "pattern": "^[A-Za-z][A-Za-z0-9_.-]{0,79}$"
+          },
+          "kind": {
             "type": "string",
             "enum": [
-              "shared",
-              "own"
+              "oidc",
+              "oauth2"
+            ]
+          },
+          "clientType": {
+            "default": "public",
+            "type": "string",
+            "enum": [
+              "public",
+              "confidential"
             ]
           },
           "clientId": {
             "type": "string",
             "minLength": 1,
             "maxLength": 200
+          },
+          "issuer": {
+            "type": "string",
+            "maxLength": 500,
+            "format": "uri"
+          },
+          "authorizeUrl": {
+            "type": "string",
+            "maxLength": 500,
+            "format": "uri"
+          },
+          "tokenUrl": {
+            "type": "string",
+            "maxLength": 500,
+            "format": "uri"
+          },
+          "userinfoUrl": {
+            "type": "string",
+            "maxLength": 500,
+            "format": "uri"
+          },
+          "scopes": {
+            "default": [],
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "pattern": "^[^\\s,]+$"
+            }
+          },
+          "scopeSeparator": {
+            "default": " ",
+            "type": "string",
+            "enum": [
+              " ",
+              ","
+            ]
+          },
+          "pkce": {
+            "default": true,
+            "type": "boolean"
+          },
+          "authorizeParams": {
+            "default": {},
+            "type": "object",
+            "propertyNames": {
+              "minLength": 1,
+              "maxLength": 60
+            },
+            "additionalProperties": {
+              "type": "string",
+              "maxLength": 500
+            }
+          },
+          "clientAuth": {
+            "default": "body",
+            "type": "string",
+            "enum": [
+              "body",
+              "basic"
+            ]
+          },
+          "refresh": {
+            "default": true,
+            "type": "boolean"
+          },
+          "profile": {
+            "default": {
+              "subject": "sub",
+              "email": "email",
+              "name": "name"
+            },
+            "type": "object",
+            "properties": {
+              "subject": {
+                "default": "sub",
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 120
+              },
+              "email": {
+                "default": "email",
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 120
+              },
+              "name": {
+                "default": "name",
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 120
+              }
+            },
+            "additionalProperties": false
+          },
+          "emailLookup": {
+            "type": "object",
+            "properties": {
+              "url": {
+                "type": "string",
+                "maxLength": 500,
+                "format": "uri"
+              },
+              "list": {
+                "default": "",
+                "type": "string",
+                "maxLength": 120
+              },
+              "address": {
+                "default": "email",
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 120
+              },
+              "primary": {
+                "default": "primary",
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 120
+              },
+              "verified": {
+                "default": "verified",
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 120
+              }
+            },
+            "required": [
+              "url"
+            ],
+            "additionalProperties": false
           }
         },
+        "required": [
+          "id",
+          "label",
+          "kind",
+          "clientId"
+        ],
         "additionalProperties": false
       }
     },
@@ -278,8 +428,8 @@
           "methods": {
             "maxItems": 0
           },
-          "connections": {
-            "maxProperties": 0
+          "providers": {
+            "maxItems": 0
           }
         }
       },

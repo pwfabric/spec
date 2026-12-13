@@ -170,14 +170,14 @@ are that language's.
 | `gate.or` | Between the form and the provider buttons. |
 | `gate.close` | The accessible name of the on-demand dialog's close button. |
 | `gate.noProvider` | The disabled screen of an app that requires sign-in and has no way in. |
-| `gate.provider.<method>` | A provider button: `password`, `google`, `github`. Another method is named as itself. (`phiwebs` and `microsoft`, which earlier versions listed, are removed: a sign-in at another provider is an external issuer, which has no button of its own here.) |
+| `gate.provider.<method>` | The built-in `password` button. A declared provider's button is worded by the app's message under the provider's `labelKey`, else by its `label` ([definitions](definitions.md#authjson)); the engine has no words for any provider, so `gate.provider.google` and `gate.provider.github`, which engine 4.0 listed, are removed. Buttons stand in the order the app declared the providers. |
 | `pill.region`, `pill.signedIn`, `pill.signIn`, `pill.signOut` | The fallback session bar (`pill.region` names its landmark) — drawn only when the app has no account control and no sign-in screen. |
 | `account.signIn`, `account.signOut`, `account.profile` | The labels handed to the app's account control ([session-protocol §6](session-protocol.md#6-identity-on-the-page)). |
 | `account.greeting` | The account control's greeting, signed in; `{name}` is the visitor's name, else e-mail. |
 | `notFound.title`, `notFound.body`, `notFound.home` | The runner's own not-found page (§3). |
 | `session.unreachable`, `session.unexpected`, `session.failed`, `session.refused` | The password door: no answer, an unreadable answer, no session in the answer, a refusal (`{code}` is the server's code). |
 | `bridge.exchangeFailed`, `bridge.invalidCallback`, `bridge.issuerUnreachable` | An external issuer's sign-in. |
-| `auth.error.<code>` | A refused sign-in round trip (`?auth_error=<code>`, [session-protocol](session-protocol.md)): `access_denied`, `invalid_request`, `invalid_state`, `expired`, `provider_error`, `method_unavailable`, `server_error`. |
+| `auth.error.<code>` | A refused sign-in round trip (`?auth_error=<code>`, [session-protocol](session-protocol.md)): `access_denied`, `invalid_request`, `invalid_state`, `expired`, `email_missing` (the provider gave no verified e-mail), `provider_error`, `method_unavailable`, `server_error`. A validator asks for `auth.error.email_missing` in an app that declares a provider. |
 | `auth.error.unknown` | Any other code that is a plain identifier, in `{code}`. |
 | `auth.error.generic` | A code that is not (it came off the address bar and is not echoed). |
 

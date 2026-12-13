@@ -310,7 +310,12 @@ An aggregate counts without ever returning a record, so who may ask is a
 separate grant, the `aggregate` verb
 ([definitions, `access`](definitions.md#access)): a server answers a caller
 holding only that verb with totals and groups, and refuses a request that
-would single people out (`403 FORBIDDEN`).
+would single people out (`403 FORBIDDEN`). Under `minGroup` above 1 that holds
+for **every** answer: a group smaller than `minGroup` is left out of a grouped
+answer, and the plain total is withheld (no `value`, `count` 0) while any group
+the caller may group by is smaller than `minGroup`, because the total minus the
+groups shown would give that group away. A page that wants the figure reads the
+grouped answer's own total.
 
 ### 2.4 Row fields
 

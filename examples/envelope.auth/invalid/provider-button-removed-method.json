@@ -1,1 +1,0 @@
-{ "provider": "platform", "providers": [{ "method": "microsoft" }], "startUrl": "/_auth/start" }
