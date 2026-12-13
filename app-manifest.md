@@ -268,7 +268,8 @@ visitor is sent to, and who the app is: `tokenUrl`, `authorizeUrl`, `jwksUri`,
 `gatewaySessionUrl`, `gatewayLogoutUrl`, `apiBase`, `resource`, `scopes`,
 `doorScope`, `host`, `engine`, `clientId`, `redirectUri`; and a sign-in
 provider's members: `providers`, `userinfoUrl`, `emailLookup`,
-`authorizeParams`, `clientType`, `clientAuth`, `scopeSeparator`, `pkce`. A
+`authorizeParams`, `clientType`, `clientAuth`, `scopeSeparator`, `pkce`,
+`trustEmail`. A
 wildcard never opens them: they are enforced on the concrete path too. A policy
 that is not `version` 1, whose `source.url` is not `https://` or lacks `{file}`,
 that names a file outside the editable files above, that allows a locked path,
@@ -284,7 +285,13 @@ whole**, listing every reason; the host keeps the bundled file and reports why
 (the library's file history is the audit and the rollback). Besides the rules:
 
 - a string that holds `{{` is never allowed: a binding expression would read
-  data the page did not bind;
+  data the page did not bind. This holds for **every string inside** an edited
+  array or object value, at any depth, not only a top-level string;
+- a value that is an array or an object is checked all the way down: every
+  string in it is plain text (no markup, no control characters), no key in it
+  is a locked segment, `__proto__`, `constructor` or `prototype`, it is nested
+  at most 8 levels deep and holds at most 2000 values; one breach refuses the
+  edit whole;
 - a **prop** of a block may change only when its manifest marks it
   `siteEditable` and the file's policy sets `blocks.siteEditable`, within the
   prop's shape narrowed by the `siteEditable` keywords (a stricter maximum or

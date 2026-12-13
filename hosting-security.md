@@ -150,7 +150,12 @@ is a new way for text to reach a running page, so the host holds the line:
   half applied.
 - **Plain values.** An edited string holds no markup (`<`, `>`) and no
   `{{…}}` binding expression: an expression would read data the page did not
-  bind. A picture address is `https:` with no user information, or a small
+  bind. The same holds for every string nested in an edited array or object,
+  at any depth (at most 8 levels and 2000 values, and no locked or
+  `__proto__`, `constructor`, `prototype` key inside it).
+- **A size cap.** A host does not read a library file larger than 1 MB
+  (1,000,000 bytes), as it does not write one: it draws the bundled copy
+  instead. A picture address is `https:` with no user information, or a small
   `data:image/` address; a font is a family the app's own theme declares.
 - **The app-files host surface.** A block that lets an administrator edit the
   files (an administration block) never fetches them and never sees a token.

@@ -140,6 +140,10 @@
             "default": true,
             "type": "boolean"
           },
+          "trustEmail": {
+            "default": false,
+            "type": "boolean"
+          },
           "profile": {
             "default": {
               "subject": "sub",

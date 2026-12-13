@@ -135,6 +135,25 @@ key, a row's `{id}`) never chooses where a request goes:
   the search fails with a message naming the key. A body address that is only a
   bound value is refused.
 
+**Values a query supplies in place of connection config.** A data source's
+query can supply a value where the connection's configuration would (a path
+such as `sitePath` that reads a list on another site). Such a value is not
+trusted as the author's own config is. Before it is put into any request path
+it is split on `/` and **every segment is checked**: an empty middle segment,
+`.`, `..`, a backslash, `?`, `#`, a control character, or a `%` sequence that
+decodes to one of these, is refused, and no request is sent (the source fails
+with `unsafe path override (<key>)`). An override of a default that starts with
+`/` MUST start with `/` too; one that does not is refused. A passing segment is
+then encoded like any other path segment. A value the author set in the
+connection's configuration is trusted and unchanged.
+
+**The visitor's token stays on the declared host.** Every request a declared
+engine makes with the visitor's token (list, read one, expand, update, delete,
+upload, a resolve pre-flight, a batch) is checked once, on its final address:
+it MUST parse, stay on the declared **origin**, sit under the declared **base
+path**, and carry no user information. A request that fails the check is not
+sent. A `path` or `resolve.path` template MUST NOT begin with a placeholder.
+
 A **connection's host** is the origin and path prefix `host` gives once
 substituted. Every request a declared engine makes — reads, writes, uploads,
 searches, enrichment, media and downloads — goes to an address on that host, or
