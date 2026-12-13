@@ -114,6 +114,27 @@ host is treated like no scheme: the request goes to `https://`. A reader MUST
 NOT send it over plain HTTP. The `https://` in the request rows below reads
 `http://` for an allowed loopback host.
 
+**Values bound into an address.** A value a page or a row supplies (a search
+key, a row's `{id}`) never chooses where a request goes:
+
+- A template that **begins with a placeholder** (`{x}`, `{x}/more`) takes its
+  whole address from a bound value. A declaration MUST NOT do that in
+  `search.path`, `enrich.path`, `enrich.batch.path`, `media.derived[].path`, or
+  in a member of `search.body` whose name is an address key (`url`, `path`,
+  `uri`, `href`, `endpoint`, `address`; any letter case): it starts with a fixed
+  path or an `https://` address.
+- A value bound into **one path segment** MUST be one safe segment: not empty,
+  not `.` or `..`, and with no `/`, `\`, `?`, `#`, `%`, whitespace or control
+  character. Nothing is decoded first, so `a\/b` (which a JSON parse turns into
+  `a/b`) and `%2f` are refused. Ids, e-mail addresses and ISO timestamps pass.
+  A passing value is then percent-encoded as one segment.
+- A value bound into an address **inside a JSON body** (a `search` body, for
+  example the `url` of a `$batch` sub-request) is judged by position: in the
+  path part it must be one safe segment and is encoded as one; after `?` or
+  `#` it is encoded as a query value. A value that is refused sends nothing and
+  the search fails with a message naming the key. A body address that is only a
+  bound value is refused.
+
 A **connection's host** is the origin and path prefix `host` gives once
 substituted. Every request a declared engine makes — reads, writes, uploads,
 searches, enrichment, media and downloads — goes to an address on that host, or
@@ -238,7 +259,8 @@ For each row that passes `when` (`{ field, equals }`; every row without it),
 are copied into the row (`""` when the API has none). With `batch`, the reads
 go as JSON batches (`POST batch.path`, `size` requests each, 1–20); without it,
 one `GET` per row. At most `max` rows are read (default 200). A reader keeps
-answers per row id for the engine's life.
+answers per row id for the engine's life. A row whose bound value is not one
+safe segment (§3.1) is left blank and nothing is sent for it.
 
 ### 3.6 Files stored with a record
 
@@ -335,6 +357,12 @@ action's failure.
 - `api-key`, `basic`: the declaration states only the kind; where the value
   comes from is the host's business and is not part of this format.
 
+A reader MUST NOT send a bearer token to a non-loopback `http:` address: the
+request is not made and the error names the address (loopback is allowed for
+development). The same holds for a connection's `resource`, `apiBase` and
+`config.baseUrl`: an address that receives a token is `https`
+([definitions](definitions.md#authjson)).
+
 A connection's tokens are for the connection's `resource`
 ([definitions](definitions.md#connectionsjson)), and a token never goes to
 another host: not to a `media.hosts` redirect, not to a `downloadUrl` address,
@@ -424,6 +452,10 @@ names — has no known fields and is not checked.
 
 ## Rules beyond the schema
 
+- `search.path`, `enrich.path`, `enrich.batch.path`, `media.derived[].path` and
+  a `search.body` member named by an address key MUST NOT begin with a
+  placeholder (§3.1). The examples under `examples/connector-manifest/invalid/`
+  are refused by this rule, not by the JSON Schema.
 - `id` MUST equal the path-derived id.
 - `configSchema` field keys MUST be unique; every `{name}` a template uses
   (other than `entityType` and `resolve.as`) SHOULD be a `configSchema` key.

@@ -333,8 +333,11 @@ to try the app with in `app/data/<typeId>.json` (never published); see
 Who may enter the app — a **declaration**, not addresses.
 
 ```json
-{ "required": true, "topology": "app", "methods": ["password", "google"],
-  "connections": { "google": { "owner": "shared" } },
+{ "required": true, "topology": "app", "methods": ["password"],
+  "providers": [
+    { "id": "google", "label": "Google", "kind": "oidc", "issuer": "https://id.example",
+      "clientId": "<client id>", "scopes": ["openid", "email", "profile"], "clientType": "confidential" }
+  ],
   "claims": { "subject": "sub", "email": "email", "name": "name" } }
 ```
 
@@ -342,9 +345,9 @@ Who may enter the app — a **declaration**, not addresses.
 |---|---|---|
 | `required` | `false` | Visitors must sign in before any page renders. |
 | `topology` | `app` | `app` — the app's own door (a session server signs visitors in by the methods below); `external` — an issuer the app names signs them in. |
-| `methods` | `[]` | `app` only: the ways in — `password`, `google`, `github`. A sign-in at any other provider is an `external` issuer (below), not a method: `microsoft` and `phiwebs`, which earlier drafts listed, are **removed** and a reader MUST refuse a document that names them. |
+| `methods` | `[]` | `app` only: the built-in ways in. The only method is `password`. Sign-in at a third-party provider is a **provider** (below), not a method: `google` and `github`, which engine 4.0 listed as methods, are **removed** (as `microsoft` and `phiwebs` were before them) and a reader MUST refuse a document that names them. |
 | `registration` | `closed` when `required`, else `open` | `app` only: who may make an account — `open` (anyone), `invite` (only with an invitation the owner sent), `closed` (nobody: the accounts are the ones the owner made or assigned). See below. |
-| `connections` | `{}` | `app` only, keyed by a social method that is also in `methods`: `{ owner: "shared" \| "own", clientId? }`. `own` MUST name its `clientId`. The member is closed: a `tenant` is refused. |
+| `providers` | `[]` | `app` only: the third-party sign-ins, each a button on the app's door (below). Ids are unique; `external` refuses the member. The `connections` member of 4.0 is **removed**: a client id is `providers[].clientId`, and the member is refused. |
 | `issuer` | — | `external` only, REQUIRED there: the external issuer, below. |
 | `claims` | `{ subject: "sub", email: "email", name: "name" }` | Which token claims carry the subject, email, name and (optionally) roles. |
 | `access` | — | Optional `{ roles[], rules[{ subject, model, rule }] }` beside the identity: who may do what with the app's records (§`access` below). A reader removes it before validating the identity. |
@@ -354,11 +357,11 @@ The identity is closed: unknown members are refused.
 Rules (the first three are in the schema):
 
 1. `topology: "external"` requires `issuer` and forbids `methods` and
-   `connections`.
+   `providers`.
 2. `topology: "app"` forbids `issuer`.
-3. `connections` keys are social methods (`google`, `github`).
-4. Every `connections` key MUST also be in `methods`. *(Beyond the schema.)*
-5. `required: true` with no method (and, for `external`, no usable issuer) is
+3. A provider's rules (below) and the https rule (below) are beyond the
+   schema. *(Beyond the schema.)*
+4. `required: true` with no method (and, for `external`, no usable issuer) is
    **allowed** — it records an unanswered question, and an editor SHOULD ask
    the author to finish it. A publisher writes **no** envelope `auth.json` for
    it: an addresses document with no address would declare a door nobody may
@@ -394,6 +397,60 @@ carried in the principal's `roles` ([session-protocol §8](session-protocol.md#8
 Registering gives an account no role. An app whose data belongs to a team
 SHOULD grant it to a declared role (`squad`), not to bare `member`.
 
+**Providers.** `providers` lists the sign-ins at a third party that the app's
+door offers as buttons. The format names no provider: the author states the
+provider's own addresses and client. A provider is closed (unknown members are
+refused) and has **no secret member**: a confidential client's secret is stored
+on the host, never in the file, and a document that carries one is refused.
+
+| Member | Default | Meaning |
+|---|---|---|
+| `id` | — | REQUIRED. Lower-case letters, digits and `-`, starting with a letter, at most 40 characters; not `password`; unique in the list. It is the button's `method` (`auth:signIn` with `method`, `__auth.methods`) and the last segment of the start address ([session-protocol §4.2](session-protocol.md#42-providers-through-the-apps-origin)). |
+| `label` | — | REQUIRED. The button's text (1 to 80 characters). |
+| `labelKey` | — | The id of the app's own message that words the button; it wins over `label`. |
+| `kind` | — | REQUIRED. `oidc` (an OpenID Connect issuer) or `oauth2` (plain OAuth 2.0). |
+| `clientId` | — | REQUIRED. The registered client's id. |
+| `clientType` | `public` | `public` (no secret; the code is redeemed with PKCE) or `confidential` (the host holds a secret). |
+| `issuer` | — | `oidc` REQUIRED, `oauth2` forbidden. Its endpoints are discovered at `<issuer>/.well-known/openid-configuration` unless `authorizeUrl`, `tokenUrl` and `userinfoUrl` are stated. |
+| `authorizeUrl`, `tokenUrl`, `userinfoUrl` | — | `oauth2`: all three REQUIRED. `oidc`: optional, to skip discovery. |
+| `scopes` | `[]` | What to ask for. A scope has no space and no comma. |
+| `scopeSeparator` | `" "` | `" "` or `","`: how the scopes are joined in the authorize request. |
+| `pkce` | `true` | `false` only for a `confidential` client; a `public` client MUST use PKCE. |
+| `authorizeParams` | `{}` | Extra authorize parameters (string values). The flow's own are refused: `response_type`, `client_id`, `redirect_uri`, `state`, `scope`, `code_challenge`, `code_challenge_method`. |
+| `clientAuth` | `body` | `body` or `basic`: how a `confidential` client presents its secret at the token endpoint. A `public` client sends none, so only `body` applies. |
+| `refresh` | `true` | Keep a refresh token the provider issues. |
+| `profile` | `{ subject: "sub", email: "email", name: "name" }` | Paths into the profile response (the userinfo answer) that carry the subject, e-mail and name: dotted or indexed (`data.id`, `emails[0].value`). |
+| `emailLookup` | — | `oauth2` only (an `oidc` profile carries its e-mail): `{ url, list, address, primary, verified }`, asked only when the profile has no e-mail. `list` is the path of the list in the answer (`""` is the answer itself), `address`, `primary` and `verified` name the members of an entry (defaults `email`, `primary`, `verified`); the primary verified entry is taken. |
+
+An `oidc` provider that is `public` is the shortest: `id`, `label`, `kind`,
+`issuer`, `clientId`. A provider that speaks plain OAuth 2.0 — no discovery, no
+PKCE, a secret, and a second request for the e-mail — is written out:
+
+```json
+{ "id": "github", "label": "GitHub", "kind": "oauth2", "clientType": "confidential",
+  "clientId": "<client id>",
+  "authorizeUrl": "https://id.example/authorize", "tokenUrl": "https://id.example/token",
+  "userinfoUrl": "https://id.example/user",
+  "scopes": ["read:user", "user:email"], "scopeSeparator": ",", "pkce": false,
+  "profile": { "subject": "id", "email": "email", "name": "login" },
+  "emailLookup": { "url": "https://id.example/user/emails", "list": "", "address": "email",
+                   "primary": "primary", "verified": "verified" } }
+```
+
+How the flow runs is [session-protocol §4.2](session-protocol.md#42-providers-through-the-apps-origin).
+
+**Addresses that receive a credential are https.** An address that receives a
+bearer token, a refresh token, an authorization code or a client credential
+MUST be an `https:` address with no user information, with one exception: an
+`http:` address on a loopback host (`localhost`, `127.0.0.1`, `[::1]` or
+`*.localhost`), for local development. For `auth.json` this covers `issuer`,
+`authorizeUrl`, `tokenUrl`, `jwksUri` and `apiBase` of an external issuer, and
+`issuer`, `authorizeUrl`, `tokenUrl`, `userinfoUrl` and `emailLookup.url` of a
+provider; for `connections.json`, a connection's `resource` and
+`config.baseUrl`/`apiBase`/`base`. A reader MUST refuse a declaration that
+names another address (`INSECURE_TOKEN_URL` for the reference validator), and
+a runner MUST NOT send a token to one ([session-protocol §7](session-protocol.md#7-credentials-on-requests)).
+
 **The external issuer.** `topology: "external"` signs visitors in at any
 OpenID Connect issuer, named by address; the format names no provider. An
 issuer that serves several tenants carries the tenant **in its address**
@@ -417,7 +474,7 @@ A publisher turns the declaration into the envelope's `auth.json`
 ([session-protocol §2](session-protocol.md#2-authjson)); an `external` app
 therefore has a door on a static host. A validator warns when an app requires
 sign-in (or grants records to a signed-in visitor) but names no way in
-(`AUTH_NO_WAY_IN`: no `methods` for the `app` topology), and when a password
+(`AUTH_NO_WAY_IN`: no `methods` and no `providers` for the `app` topology), when a provider is not a valid declaration (`PROVIDER_INVALID`), when an address that receives a credential is not https (`INSECURE_TOKEN_URL`), and when a password
 door does not state `registration` (`REGISTRATION_UNSTATED`, naming the default
 the app gets).
 
@@ -530,7 +587,7 @@ option without ever listing who voted:
 | Member | Meaning |
 |---|---|
 | `fields` | REQUIRED. The entity's fields a request may count **by**: a `groupBy`, a summed or averaged `field`, and a `filter` field. A name that is not a declared field is an error. |
-| `minGroup` | A whole number ≥ 1, default 1. A group with fewer records than this is left out of a grouped answer. With `minGroup` above 1 a filter is limited to one `eq` on a listed field, so a small group cannot be isolated by narrowing. |
+| `minGroup` | A whole number ≥ 1, default 1. A group with fewer records than this is left out of a grouped answer (whose total is recounted from the groups kept). With `minGroup` above 1 a filter is limited to one `eq` on a listed field, so a small group cannot be isolated by narrowing, and the **plain, ungrouped total is withheld** (no value, count 0) when the model holds fewer records than `minGroup`, or when any field the caller may group by has a group that small: the total minus the groups shown would give that group away. |
 
 A server enforces them on a caller whose **only** grant on the model is
 `aggregate` (no `list` of every record):

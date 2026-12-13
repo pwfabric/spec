@@ -40,7 +40,7 @@ only when the app has a way in.
 |---|---|---|
 | `provider` | both | `oauth2-pkce` for an external issuer. For the app door a publisher writes `password` when the door takes a password (with or without provider buttons) and `platform` when it offers provider buttons only. A runner treats any value other than `oauth2-pkce` as the app door and reads the members below, not the value. |
 | `issuer`, `clientId`, `scopes` | issuer | The issuer (its `iss`, and the OIDC discovery base), the public client id, the scopes to ask for. REQUIRED for `oauth2-pkce`. A publisher appends `offline_access` to the declared scopes when they lack it (§3.3). |
-| `methods` | app door | The declared `methods` of the identity, copied as they are. Informative: the runner decides what to draw from `loginUrl` and `providers`. |
+| `methods` | app door | The declared `methods` of the identity (`password` when it takes one) followed by the ids of the declared providers. Informative: the runner decides what to draw from `loginUrl` and `providers`. |
 | `authorizeUrl`, `tokenUrl` | issuer | Stated endpoints; when both are present the runner skips discovery. |
 | `audience` | issuer | The audience the issuer's tokens for the app's own API carry (e.g. `api://<clientId>`). A session server checks it (§8); it does not name a scope. |
 | `doorScope` | issuer | The scope the door token is asked for (§3.4). Absent: the app has no door token. |
@@ -49,7 +49,7 @@ only when the app has a way in.
 | `redirectPath` | issuer | Legacy callback path; honoured only when a callback already lands there. |
 | `loginUrl`, `registerUrl`, `logoutUrl`, `sessionUrl` | app door | The session server's addresses. `registerUrl` only when the door takes new accounts (`registration` `open` or `invite`). |
 | `registration` | app door | Who may make an account: `open`, `invite` or `closed` — the app's declaration, or its default, resolved by the publisher ([definitions](definitions.md#authjson)). A runner offers to sign up only when it is `open`; absent reads `closed`. |
-| `providers` | app door | `{ method }[]` — the provider buttons: `google`, `github`. Names only. Any other way in through an outside provider is an external issuer (§3), not a provider button. |
+| `providers` | app door | `{ method, label?, labelKey? }[]` — the provider buttons, in the order the app declared them. `method` is the declared provider's `id` ([definitions](definitions.md#authjson)); `label` and `labelKey` word the button (`labelKey`, the app's own message, wins). Names only: no client id, address or secret reaches the envelope. A sign-in at a provider the app does not declare as one is an external issuer (§3), not a provider button. |
 | `startUrl`, `gatewaySessionUrl`, `gatewayLogoutUrl` | app door | The app origin's sign-in addresses. Defaults `/_auth/start`, `/_auth/session`, `/_auth/logout`. |
 | `apiBase` | both | Optional. The app's own API base: the address its own records are served under (`<apiBase>/records/…`). A `rest` source under it carries the visitor's token (§7). See below. |
 
@@ -96,11 +96,13 @@ Used when `provider` is `oauth2-pkce` and `issuer` and `clientId` are present.
 
 Door A is how an app signs its visitors in at **any** identity provider that
 speaks OpenID Connect: the issuer is named by address, and the format names no
-provider. The identity methods an app door offers are `password`, `google` and
-`github` ([definitions](definitions.md#authjson)); every other provider — an
-organisation's directory, an identity service — is an external issuer. An
-issuer that serves several tenants carries the tenant in its address, never in
-a separate member.
+provider. The app door offers `password` as its one built-in method, and
+third-party sign-ins as declared **providers** (§4.2,
+[definitions](definitions.md#authjson)); a sign-in that is the app's only door,
+at an organisation's directory or an identity service, is an external issuer.
+An issuer that serves several tenants carries the tenant in its address, never
+in a separate member. Every address of the issuer that receives a code or a
+token is `https` (§7).
 
 When the app's `auth.json` declares `topology: "external"`, a publisher writes
 this envelope `auth.json` from the declaration: `provider: "oauth2-pkce"`,
@@ -240,14 +242,55 @@ answer `network`.
 
 ### 4.2 Providers (through the app's origin)
 
-The browser holds no provider client id, verifier or code. To sign in with a
+A **provider** is a third-party sign-in the app declares by configuration
+(`providers` in [definitions](definitions.md#authjson)): an OpenID Connect
+issuer (`oidc`) or plain OAuth 2.0 (`oauth2`), with its own addresses, scopes
+and profile mapping. The format names no provider, and a runner has no built-in
+one.
+
+The browser holds no provider client id, verifier or code: the host that
+serves the app's origin brokers the provider. To sign in with a
 provider the runner navigates to
-`<startUrl>/<method>?returnTo=<path>`, where `returnTo` is a path on the app's
+`<startUrl>/<id>?returnTo=<path>`, where `<id>` is the declared provider's `id`
+(the button's `method`) and `returnTo` is a path on the app's
 own origin (a value not starting with `/`, or starting with `//` or `/\`, is
 replaced by `/`). The app origin's sign-in endpoint runs the provider flow with
 the session server and sends the visitor back to `returnTo` with the session in
 an HttpOnly cookie on the app's origin. On failure it sends the visitor to
 `returnTo?auth_error=<code>`.
+
+**The flow the host runs** (the authorization code flow, [RFC 6749](https://www.rfc-editor.org/rfc/rfc6749)):
+
+1. It opens a transaction that is used once and expires, and sends the visitor
+   to the authorize address (`authorizeUrl`, else discovered for `oidc`) with
+   `response_type=code`, the `client_id`, the `redirect_uri`, the scopes joined
+   by the declared `scopeSeparator`, the declared `authorizeParams`, a fresh
+   `state` and, unless `pkce` is `false`, a PKCE S256 challenge
+   ([RFC 7636](https://www.rfc-editor.org/rfc/rfc7636)). The flow's own
+   parameters cannot be overridden by `authorizeParams`.
+2. The callback is accepted only with the transaction's `state`, once. A
+   refused consent (`error=access_denied`) or another `error` returns the
+   visitor with `auth_error` and no session.
+3. **The code is redeemed by the host only**, whether the client is public or
+   confidential; the browser never spends a code. The token request sends
+   `Accept: application/json`; a confidential client presents its secret in
+   the body or with HTTP Basic (`clientAuth`), and the secret is stored on the
+   host, never in the app. The answer is JSON or form-encoded; an `error` in a
+   `200` answer fails.
+4. The host asks the userinfo address with the access token and maps the answer
+   with `profile` (`subject`, `email`, `name`, as paths). When the profile has
+   no e-mail and the provider has an `emailLookup`, it asks that address and
+   takes the primary verified entry of the list.
+5. The visitor is an app principal like any other (§1), distinct from a
+   password visitor with the same e-mail address. The session is left in the
+   HttpOnly cookie.
+
+The codes of a failed round trip are `access_denied`, `invalid_request`,
+`invalid_state`, `expired`, `email_missing` (the provider gave no verified
+e-mail), `provider_error` and `server_error`. The app words them as
+`auth.error.<code>` messages ([envelope §2.1](envelope.md#21-messages)).
+Every address the host sends a code, a token or a credential to is `https`, or
+loopback `http` for development (§7); the host refuses another one.
 
 On load the runner:
 
@@ -347,7 +390,8 @@ a session server that refuses data, enforce sign-in.
   session's user); a member a door did not supply is absent, `roles` is
   always a list. `me` is `user`, `null` while nobody is signed in.
 - `methods` — the ways in, in this order: `password` (a `loginUrl`, never for
-  an `external` app), each `providers[].method`, `issuer` for Door A. Empty
+  an `external` app), each `providers[].method` (the provider's `id`, in the
+  order the app declared them), `issuer` for Door A. Empty
   when the app has no way in.
 - `registration` — as `auth.json` says (§2); `closed` when it says nothing.
 - `pending` — `true` while the host does not know yet who the visitor is (the
@@ -414,6 +458,15 @@ the app: an `aside` landmark named by `pill.region`, its controls at least
 session as `x-app-session: <token>`, else the door token (§3.4) as
 `Authorization: Bearer <token>`, else nothing. A host that gates receipts reads
 either header.
+
+**No token over plain http.** A runner and a host MUST NOT send a bearer token,
+a refresh token, an authorization code or a client credential to an `http:`
+address, except on a loopback host (`localhost`, `127.0.0.1`, `[::1]` or
+`*.localhost`), for local development. It applies to the issuer's endpoints
+(§3.1), the declared bases below, the library address of an edited app file
+([hosting-security §6](hosting-security.md#6-app-files-edited-in-a-library)),
+and the token requests of a provider (§4.2). A request that would break it is
+not made, and the reason names the address.
 
 **Data.** A data request whose source names an `authProviderRef` gets
 `Authorization: Bearer <token>` only when the ref, without trailing slashes,
