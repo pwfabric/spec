@@ -38,6 +38,10 @@
       },
       "additionalProperties": true
     },
+    "runtime": {
+      "type": "string",
+      "pattern": "^(0|[1-9]\\d*)(\\.(0|[1-9]\\d*))?$"
+    },
     "requires": {
       "type": "array",
       "items": {

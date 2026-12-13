@@ -1,6 +1,6 @@
 ---
 status: stable
-formatVersion: "1.2"
+formatVersion: "1.3"
 ---
 
 # The pwpack format
@@ -290,11 +290,11 @@ stricter, and a host screens what it serves as it does block code
 {
   "id": "@pwpack/example/bakery",
   "version": "0.3.0",
-  "formatVersion": "1.1",
+  "formatVersion": "1.3",
   "name": "Acme Bakery",
   "description": "A bakery's site: menu, opening hours and a contact form.",
   "category": "marketing",
-  "engines": { "pwfabric": ">=4.17 <5" },
+  "runtime": "4.2",
   "tokens": ["--pw-color-primary-ink", "--pw-color-surface"],
   "license": { "fork": true, "redistribute": false },
   "app": { "entry": "home", "surfaceOrder": ["home", "menu", "contact"] },
@@ -306,11 +306,12 @@ stricter, and a host screens what it serves as it does block code
 |---|---|---|---|
 | `id` | string | yes | The pack's id. A published pack's id is `@pwpack/<publisher>/<name>`. |
 | `version` | string | yes | The pack's own semantic version. |
-| `formatVersion` | `"MAJOR.MINOR"` | no | Version of this format (folder layout and `pwpack.json`). Absent means the **pre-versioned layout** — the format as it was before this field existed — not "latest". This document is `1.2` (§2.4). |
+| `formatVersion` | `"MAJOR.MINOR"` | no | Version of this format (folder layout and `pwpack.json`). Absent means the **pre-versioned layout** — the format as it was before this field existed — not "latest". This document is `1.3` (§2.4). |
 | `name` | non-empty string | no | The pack's display name, e.g. `"PhiWebs Foundation"`. Absent: a host shows the `id`. Since 1.1. |
 | `description` | string | no | One or two sentences on what the pack is for. Since 1.1. |
 | `category` | lowercase slug | no | Where a catalogue files the pack: `^[a-z0-9]+(-[a-z0-9]+)*$`, e.g. `ui-design`, `marketing`, `ecommerce`. A free value: this format defines no list, and a reader does not interpret it — a host's catalogue decides which slugs it understands. Since 1.1. |
-| `engines.pwfabric` | semver range | no | Engine releases the pack runs on. Absent: no constraint is stated. A tool that runs or builds the folder MUST refuse one whose range excludes the engine it runs (the reference CLI: `ENGINE_RANGE_EXCLUDED`, an error in `pwf validate` and `pwf build`, for the app and every pack it pins). A prerelease of the engine (`3.0.0-rc.1`) is judged as the release it leads to. |
+| `runtime` | `"MAJOR"` or `"MAJOR.MINOR"` | no | The **runtime contract** the pack binds to: the block, receipt, connector and runtime API surface it relies on, as the `MAJOR.MINOR` of the engine's runtime package (`"4"`, `"4.2"`). `"4"` says: any engine whose contract has major 4. `"4.2"` also says: a minor of at least 2, because the pack uses something 4.2 added. Digits only, no leading zeros, no range syntax (`"four"`, `"4.x"`, `"^4"`, `"4.2.1"` and a number are invalid). A tool that runs or builds the folder MUST refuse one whose `runtime` its engine does not implement (§2.6; the reference CLI: `RUNTIME_CONTRACT_EXCLUDED`, an error in `pwf validate` and `pwf build`, for the app and every pack it pins). Absent: the pack is judged by `engines.pwfabric`. Since 1.3. |
+| `engines.pwfabric` | semver range | no | Engine releases the pack runs on; the older way to state compatibility, read for a pack with no `runtime` and **ignored when `runtime` is present** (§2.6). Absent: no constraint is stated. A tool that runs or builds a folder judged by this range MUST refuse one whose range excludes the engine it runs (the reference CLI: `ENGINE_RANGE_EXCLUDED`, an error in `pwf validate` and `pwf build`, for the app and every pack it pins). A prerelease of the engine (`3.0.0-rc.1`) is judged as the release it leads to. |
 | `requires` | array | no | Packs this one stands on. Each entry is `{ "id", "range" }`: `id` a bare pack name (`records`) or a scoped id (`@pwpack/records`, `@pwfabric/foundation`), `range` a semver range. A bare pack name is accepted for older files; producers SHOULD write the object form. |
 | `tokens` | string[] | no | CSS custom properties the pack's blocks read from the host theme, each `^--[a-z0-9-]+$`, e.g. `["--pw-color-primary-ink"]`. List only those whose absence would be wrong, not ones the pack defines itself. An installer MAY check that the host theme provides them. Since 1.1. |
 | `license` | `{ fork, redistribute }` | no | What the publisher allows: `fork` — copy an atom into another pack and change it; `redistribute` — publish that fork. Absent is **not** "both false": the consumer applies its own default. |
@@ -338,14 +339,15 @@ Rules:
    `app.surfaceOrder` (`APP_SIGN_IN_IS_A_ROUTE`): it is drawn where it is
    needed, not linked to.
 4. Two versions are distinct: `version` is the pack's; `formatVersion` is this
-   format's; `engines.pwfabric` is the engine's. Changing one never implies
-   changing another.
+   format's; `runtime` (or, for older packs, `engines.pwfabric`) is the engine's.
+   Changing one never implies changing another.
 5. `name`, `description` and `category` describe the pack; they change
    nothing about how it is read, installed or run. A reader MUST NOT refuse a
    pack because it does not know its `category`.
 
 ### 2.1 Rules beyond the schema
 
+- `runtime` MUST match `^(0|[1-9]\d*)(\.(0|[1-9]\d*))?$`; the schema checks it.
 - `engines.pwfabric` MUST be a valid semver range (`^2.0.0`, `~1.4`,
   `>=1.2.0 <3`, `1.x || 2.x`). The reference reader refuses an unparsable
   range; JSON Schema cannot check it.
@@ -377,6 +379,7 @@ MUST accept both and treat a bare name as "any version".
 | `1.1` | Adds four optional `pwpack.json` members: `name`, `description`, `category` (a pack's own listing metadata, which used to live outside the format) and `tokens` (the host theme properties its blocks read). Nothing else changes. |
 
 | `1.2` | Adds the app's `public/` folder (§1.4) to the folder layout and to the pack content (§1.2), and nested page keys (§2.5): `app/surfaces/<folder>/<key>.receipt.json` is the page `<folder>/<key>`; and, for an app with `locales`, `app/messages/<lang>.json` and `app/surfaces/<key>.<lang>.receipt.json`. |
+| `1.3` | Adds one optional `pwpack.json` member, `runtime`: the runtime contract a pack binds to (§2.6). `engines.pwfabric` stays readable, and is ignored when `runtime` is present. Nothing else changes. |
 
 1.1 is a minor version: a 1.0 reader reads a 1.1 file and ignores the new
 members (rule 1). 1.2 is a minor version too, with one consequence a reader
@@ -384,6 +387,11 @@ of 1.1 cannot ignore: it leaves `public/` out of the pack content, so for a
 folder that carries `public/` its content hash differs from a 1.2 reader's.
 A producer that writes `public/` SHOULD write `"formatVersion": "1.2"`. A producer that writes any of them SHOULD write
 `"formatVersion": "1.1"`; a reader accepts them under `1.0` too.
+
+1.3 is a minor version: a 1.2 reader reads a 1.3 file and ignores `runtime`
+(rule 1), judging the pack by `engines.pwfabric` if it has one. Adding it
+changes no file and no hash, so a producer that writes `runtime` SHOULD write
+`"formatVersion": "1.3"`, and a reader accepts it under any 1.x.
 
 ### 2.5 Page keys
 
@@ -408,6 +416,43 @@ the plan's `surfaces[].key`, `linksTo`, media slots' `surfaceKey` — takes a
 nested key as written. A key with an empty segment, a leading or trailing
 `/`, or a `.` or `..` segment names no receipt and is refused
 (`APP_SURFACE_MISSING`: there is no such file to find).
+
+### 2.6 The runtime contract
+
+A pack declares what it needs from the engine as a **runtime contract**, not
+as a range of engine versions. The engine implements one runtime contract,
+`MAJOR.MINOR`: the major changes when the block, receipt, connector or runtime
+API surface changes in a way that can break a pack, the minor when something
+is added. Engine releases that do not touch that surface (a command-line or
+pack-library change, say) do not move it, so they cannot put a pack out of
+range.
+
+A pack **fits** an engine when:
+
+1. the pack's major equals the engine's major, and
+2. the engine's minor is at least the pack's minor (a `runtime` of `"4"` names
+   no minor and needs none).
+
+| Pack `runtime` | Engine contract | Fits |
+|---|---|---|
+| `"4"` | `4.0`, `4.2`, `4.17` | yes |
+| `"4.2"` | `4.2`, `4.3` | yes |
+| `"4.2"` | `4.1` | no: the engine is older than the feature |
+| `"4"`, `"4.2"` | `5.0` | no: another major |
+| `"5"` | `4.9` | no: another major |
+
+Which of `runtime` and `engines.pwfabric` decides:
+
+- `runtime` present: it decides. `engines.pwfabric`, if also written, is
+  ignored; a reader SHOULD say so (the reference CLI: `ENGINES_IGNORED`, info).
+- `runtime` absent, `engines.pwfabric` present: the range decides (§2). A
+  producer SHOULD move to `runtime`; the reference CLI warns
+  (`RUNTIME_NOT_DECLARED`).
+- Neither: the pack is not judged.
+
+A pack that uses a feature added in a minor SHOULD write that minor
+(`"runtime": "4.2"`); one that does not SHOULD write the major only, so it
+fits every engine of the major.
 
 ## 3. The `.pwpack` archive
 
