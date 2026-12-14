@@ -908,6 +908,16 @@ block shares one React and one runtime event bus.
 | `@pwfabric/core` | `core.mjs` | `__pwfabric_core` | yes |
 | `@pwfabric/authoring` | `sdk@v1.mjs` | `__pwfabric_sdk` | yes |
 
+`@pwfabric/authoring` is a **frozen specifier**: it is kept so that a block
+written with `import { defineBlock } from '@pwfabric/authoring'` still links,
+and the module behind it is the renderer's own compatibility module (the
+runtime plus `defineBlock`), not an installed package. The renderer ships in
+`@pwfabric/runner`, which absorbed `@pwfabric/embed` (`@pwfabric/embed` is a
+deprecated alias whose code is now `@pwfabric/runner/embed`); the files an app
+carries (`assets/embed.js`, `assets/runner.js`) and the import map in the table
+are unchanged. A new block declares its props in its manifest and imports only
+the other specifiers of the table.
+
 `zod` is **not** a shared module: a block's props are declared in its manifest
 and applied by the renderer without a validation library
 ([block-manifest, applying props](block-manifest.md#applying-props)), and a

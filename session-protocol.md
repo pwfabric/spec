@@ -280,7 +280,11 @@ an HttpOnly cookie on the app's origin. On failure it sends the visitor to
 4. The host asks the userinfo address with the access token and maps the answer
    with `profile` (`subject`, `email`, `name`, as paths). When the profile has
    no e-mail and the provider has an `emailLookup`, it asks that address and
-   takes the primary verified entry of the list.
+   takes the primary verified entry of the list. An `oidc` profile's e-mail
+   counts only when it is verified: `email_verified` true, or the claim absent
+   and the provider declares `trustEmail: true` (default `false`, so an e-mail
+   with no `email_verified` is not trusted); `email_verified` false is never
+   trusted. Without a trusted e-mail the round trip fails with `email_missing`.
 5. The visitor is an app principal like any other (§1), distinct from a
    password visitor with the same e-mail address. The session is left in the
    HttpOnly cookie.
@@ -481,7 +485,12 @@ the `apiBase` of an external issuer's `auth.json` (the app's token), or the
 `resource` of a connection that is an absolute address (that resource's token,
 §3.6). A request is under a base when its address starts with the base followed
 by `/`, `?`, `#` or its end. Nothing else is ever answered with a token: an
-address under no declared base, or on another host, gets none. Declaring
+address under no declared base, or on another host, gets none. A request's
+address is read against the page before it is compared, so a relative address,
+`//host/base`, user information or `..` cannot move a token to another base;
+an `authProviderRef` that is an address (an `http(s)` address, or a path such
+as `/api`) sends the token only to an address under it, and one that cannot be
+resolved gets none. Declaring
 `apiBase` also makes a connector-less `entity` source the app's own records at
 `<apiBase>/records/…`, as for a door's base.
 
