@@ -309,7 +309,7 @@ stricter, and a host screens what it serves as it does block code
 | `formatVersion` | `"MAJOR.MINOR"` | yes (since engine 5.0) | Version of this format (folder layout and `pwpack.json`). This document is `1.3` (§2.4). Engine 5.0 reads `1.3` and every later `1.x` and refuses anything else, absent included (`FORMAT_VERSION_UNSUPPORTED`). For a 4.x reader, absent meant the **pre-versioned layout**, not "latest". |
 | `name` | non-empty string | no | The pack's display name, e.g. `"PhiWebs Foundation"`. Absent: a host shows the `id`. Since 1.1. |
 | `description` | string | no | One or two sentences on what the pack is for. Since 1.1. |
-| `category` | lowercase slug | no | Where a catalogue files the pack: `^[a-z0-9]+(-[a-z0-9]+)*$`, e.g. `ui-design`, `marketing`, `ecommerce`. A free value: this format defines no list, and a reader does not interpret it — a host's catalogue decides which slugs it understands. Since 1.1. |
+| `category` | one of seven words | no | What the pack is, by the knowledge it carries: `foundation` (the primitive blocks every app stands on), `widgets` (richer functional components), `themes` (visual identity), `patterns` (how blocks compose; used while an app is made, not at runtime), `connectors` (links to outside systems), `capabilities` (functions an app calls: actions, expression helpers), `solutions` (a ready answer to one business need). A pack may hold atoms of several kinds; its category says what it is for. Any other value is invalid since engine 5.0 (a 4.x reader took any lowercase slug). Since 1.1. |
 | `runtime` | `"MAJOR"` or `"MAJOR.MINOR"` | yes (since engine 5.0) | The **runtime contract** the pack binds to: the block, receipt, connector and runtime API surface it relies on, as the `MAJOR.MINOR` of the engine's runtime package (`"4"`, `"4.2"`). `"4"` says: any engine whose contract has major 4. `"4.2"` also says: a minor of at least 2, because the pack uses something 4.2 added. Digits only, no leading zeros, no range syntax (`"four"`, `"4.x"`, `"^4"`, `"4.2.1"` and a number are invalid). A tool that runs or builds the folder MUST refuse one whose `runtime` its engine does not implement (§2.6; validation: `RUNTIME_UNSUPPORTED`; the reference CLI also: `RUNTIME_CONTRACT_EXCLUDED`, an error in `pwf validate` and `pwf build`, for the app and every pack it pins). Absent: a 4.x engine judged the pack by `engines.pwfabric`; engine 5.0 refuses it (`RUNTIME_UNSUPPORTED`). Engine 5.0's contract is `"5.0"`. Since 1.3. |
 | `engines.pwfabric` | semver range | no | Engine releases the pack runs on; the older way to state compatibility, read by a 4.x engine for a pack with no `runtime` and **ignored when `runtime` is present** (§2.6). Since engine 5.0 `runtime` is required, so the range never decides. Absent: no constraint is stated. A tool that runs or builds a folder judged by this range MUST refuse one whose range excludes the engine it runs (the reference CLI: `ENGINE_RANGE_EXCLUDED`, an error in `pwf validate` and `pwf build`, for the app and every pack it pins). A prerelease of the engine (`3.0.0-rc.1`) is judged as the release it leads to. |
 | `requires` | array | no | Packs this one stands on. Each entry is `{ "id", "range" }`: `id` a bare pack name (`records`) or a scoped id (`@pwpack/records`, `@pwfabric/foundation`), `range` a semver range. A bare pack name is accepted for older files; producers SHOULD write the object form. |
@@ -342,8 +342,9 @@ Rules:
    format's; `runtime` (or, for older packs, `engines.pwfabric`) is the engine's.
    Changing one never implies changing another.
 5. `name`, `description` and `category` describe the pack; they change
-   nothing about how it is read, installed or run. A reader MUST NOT refuse a
-   pack because it does not know its `category`.
+   nothing about how it is read, installed or run. `category`, when present,
+   is one of the seven words above; a reader refuses any other value
+   (`IDENTITY_INVALID`, since engine 5.0).
 
 ### 2.1 Rules beyond the schema
 
