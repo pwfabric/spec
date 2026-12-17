@@ -676,6 +676,9 @@ an `error` makes the pack invalid.
 | `FORMAT_VERSION_UNSUPPORTED` | error | `formatVersion` is not one this reader takes: engine 5.0 reads `1.3` and every later `1.x`; an older `1.x`, a newer major or a malformed value is refused. (A 4.x reader warned `FORMAT_VERSION_NEWER` for a newer major.) |
 | `RUNTIME_UNSUPPORTED` | error | `runtime` is absent, or names a contract this engine does not implement (engine 5.0: `"5"` or `"5.0"`). Since engine 5.0 a pack without `runtime` is refused; `engines.pwfabric` alone no longer authorizes a build. |
 | `BLOCK_EVENT_INVALID` | error | A block manifest's `definition.events` is not a list of `{ name, description, payload? }` with unique `<namespace>:<name>` names (block-manifest.md). |
+| `CAPABILITY_INVALID` | error | A capability manifest's `namespace` is not `^[a-z][a-z0-9_]{0,31}$`, a `helpers` or `actions` entry lacks a valid unique `name` or a `description`, or it declares neither (capability-module.md). |
+| `CAPABILITY_NAMESPACE_DUPLICATE` | error | Two capability atoms of the folder claim one namespace. |
+| `CAPABILITY_NOT_CALLABLE` | warning | A capability atom declares no `namespace`: no app can call it (the 4.x declaration form). |
 | `APP_ENTRY_NOT_IN_ORDER` | warning | `app.entry` is not listed in `app.surfaceOrder`. §2 rule 3: a producer MUST list it; a reader tolerates it and still opens the app on its entry page. |
 | `APP_SURFACE_DUPLICATE` | warning | `app.surfaceOrder` lists a key more than once. |
 | `APP_SURFACE_NOT_SERVED` | warning | A receipt `app/surfaces/<key>.receipt.json` whose key is neither `app.entry`, nor in `app.surfaceOrder`, nor `app.notFound`: the app does not serve it (§2 rule 3). |
@@ -702,6 +705,10 @@ an `error` makes the pack invalid.
 | `PACK_NOT_APPROVED` | error | Under a strict operator policy, a pack whose digest is not listed and that has no `view/1` rendering for every block. |
 | `PACK_VIEW_ONLY` | info | Under a strict operator policy, a pack whose digest is not listed, drawn from its `view/1` data only. |
 | `TRUST_POLICY_INVALID` | error | The operator's trust list does not parse, or holds an entry that is not a pack digest. |
+| `EXECUTION_BLOCKED` | error | The execution contract refuses a block or capability the app uses (its pack id, version or atom id is not one it takes, or a capability of a pack drawn from `view/1` data). |
+| `CAPABILITY_NAMESPACE_INVALID` | error | A capability atom of the app or a pinned pack names a namespace an app cannot write. |
+| `CAPABILITY_NAMESPACE_DUPLICATE` | error | Two capability atoms among the app and its pinned packs claim one namespace. |
+| `CAPABILITY_NOT_COMPILED` | error | The app uses a capability whose module did not compile. |
 
 The atoms a fixture lists are `{ kind, id }` per §1.1, one per `kind:id`,
 sorted by kind and then id in UTF-8 byte order.
