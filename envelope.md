@@ -688,8 +688,9 @@ module whose factory is `createConnector` (or the default export).
 
 The envelope has no engine-version field. Compatibility is carried by the
 runtime files served beside it (the runner and renderer the publisher
-included) and by block modules pinned by hash. The only compatibility rule in
-the format itself is the `surfaceReceiptFiles` fallback of §2.
+included) and by block modules pinned by hash. Since engine 5.0 the format
+has no compatibility rule of its own: `surfaceReceiptFiles` is required (§2),
+where a 4.x runner inferred a missing entry.
 
 ## Conformance
 

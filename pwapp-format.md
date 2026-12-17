@@ -42,7 +42,7 @@ _redirects                         the app's redirects (§2.6)                (w
 robots.txt                         crawlers may read the app (§2.4)           (RECOMMENDED)
 sitemap.xml                        every page's address (§2.4)                (RECOMMENDED with an origin)
 llms.txt, llms-full.txt            the pages for a language model (§2.4.1)    (OPTIONAL)
-shims/<file>.mjs                   import-map targets (§3)                    (REQUIRED)
+shims/<file>.mjs                   import-map targets (§3); a module-kind one only when a block imports it (REQUIRED)
 blocks/manifest.json               block type → module + SHA-256              (REQUIRED)
 blocks/<type>.<hash8>.mjs          one ES module per block type a page uses
 engines/manifest.json              connector/provider engines                 (OPTIONAL)
@@ -242,7 +242,7 @@ reference shell:
 ```js
 // assets/boot.7838adfe.js
 import { runApp } from './runner.9094f562.js'
-runApp({ source: './pwpack', blocks: './blocks/', renderer: './assets/embed.4f99b147.js', router: 'hash' })
+runApp({ manifestLocks: { blocks: '5e0c…', engines: '4f53…' }, source: './pwpack', blocks: './blocks/', engines: './engines', renderer: './assets/embed.4f99b147.js', router: 'hash' })
 ```
 
 A document's head describes its page (§2.4). Its `<html lang>` is the app's
@@ -262,6 +262,10 @@ not from a `runApp` option.
 | `renderer` | `./assets/embed.js` | Address of the renderer, relative to the document. When the first page is drawn the runner uses `window.PWFabric` if it is defined (a host that loads the renderer its own way keeps its own), else waits for a `<script>` the page has with that address, else adds one. |
 | `router` | `hash` | `hash`, `path`, or `auto` (= `path` only when `history.pushState` works **and** the page declares `<meta name="pw-router" content="path">`). |
 | `mount` | `#root` | Mount element selector. |
+| `manifestLocks` | none | `{ blocks, engines }`: the lower-case hex SHA-256 of `JSON.stringify` of each parsed manifest. With it, the runner verifies `engines/manifest.json` before the app mounts and `blocks/manifest.json` before it loads any block module; a mismatch, or a missing engines manifest, stops the app (without it a missing engines manifest means no engines). The reference producer writes it into the boot module. Since engine 5.0. |
+| `authorizeBlock` | `defaultBlockDecision` | The host's decision per block module ([hosting-security §7.3](hosting-security.md#73-in-the-browser)). Since engine 5.0. |
+| `interaction` | none | Turns on [Interaction 1.0](interaction-protocol.md) for the instance. Since engine 5.0. |
+| `onInstance` | none | Called with the mounted instance (its `interaction`, `unmount`), for the boot module that trusts it. Since engine 5.0. |
 
 Under path routing the app's base is the `<base href>` the shell declares; a
 host that serves the app under a sub-path SHOULD inject one. Under path
@@ -570,6 +574,9 @@ A producer SHOULD render each page's **first frame** to HTML at build, so the
 visitor sees the page before any script has run, and the runner then
 **hydrates** that HTML — it adopts the same nodes instead of drawing the page
 again.
+A `mount` block ([block-module §4](block-module.md#4-the-first-frame)) is drawn
+from its `html()`; a block that imports a module-kind shared module (§3) is
+drawn with that module's server build.
 
 **The first frame** is what the renderer draws before anything has arrived.
 It is the same for every visitor:
@@ -891,32 +898,51 @@ gives the same bytes. A page's own appearance (appearance §1.1) is not in it.
 ## 3. The import map and shared modules
 
 Block and engine modules are compiled with a fixed set of bare specifiers left
-unresolved. The host supplies each through the import map, pointing at a shim
-module that re-exports a global the host seeded from its own copy — so every
-block shares one React and one runtime event bus.
+unresolved. The host supplies each through the import map. A specifier is of
+one of two kinds:
 
-| Specifier | Shim | Global the shim reads | Seeded by a standalone app |
+- **global**: the shim re-exports a global the host seeded from its own copy,
+  so every block shares one React and one runtime event bus;
+- **module** (since engine 5.0): the shim is a whole library, built by the
+  producer from the package the specifier names, and served as one file.
+  Nothing seeds it; the browser fetches it only when a block on the page
+  imports it.
+
+| Specifier | Kind | Shim | Global the shim reads |
 |---|---|---|---|
-| `react` | `react.mjs` | `__pwfabric_react` | yes |
-| `react/jsx-runtime` | `react-jsx-runtime.mjs` | `__pwfabric_jsx_runtime` | yes |
-| `react-dom` | `react-dom.mjs` | `__pwfabric_react_dom` | yes |
-| `@pwfabric/runtime` | `runtime.mjs` | `__pwfabric_runtime` | yes |
-| `@pwfabric/runtime/data` | `runtime.mjs` | `__pwfabric_runtime` | yes |
-| `@pwfabric/runtime/capability` | `runtime.mjs` | `__pwfabric_runtime` | yes |
-| `@pwfabric/runtime/adapters` | `runtime.mjs` | `__pwfabric_runtime` | yes |
-| `@pwfabric/contracts` | `contracts.mjs` | `__pwfabric_contracts` | yes |
-| `@pwfabric/core` | `core.mjs` | `__pwfabric_core` | yes |
-| `@pwfabric/authoring` | `sdk@v1.mjs` | `__pwfabric_sdk` | yes |
+| `react` | global | `react.mjs` | `__pwfabric_react` |
+| `react/jsx-runtime` | global | `react-jsx-runtime.mjs` | `__pwfabric_jsx_runtime` |
+| `react-dom` | global | `react-dom.mjs` | `__pwfabric_react_dom` |
+| `@pwfabric/runtime` | global | `runtime.mjs` | `__pwfabric_runtime` |
+| `@pwfabric/runtime/data` | global | `runtime.mjs` | `__pwfabric_runtime` |
+| `@pwfabric/runtime/capability` | global | `runtime.mjs` | `__pwfabric_runtime` |
+| `@pwfabric/runtime/adapters` | global | `runtime.mjs` | `__pwfabric_runtime` |
+| `@pwfabric/contracts` | global | `contracts.mjs` | `__pwfabric_contracts` |
+| `@pwfabric/core` | global | `core.mjs` | `__pwfabric_core` |
+| `lit-html` | module | `lit-html.mjs` | — |
+| `lit-html/directives/class-map.js` | module | `lit-html.mjs` | — |
+| `lit-html/directives/style-map.js` | module | `lit-html.mjs` | — |
+| `lit-html/directives/repeat.js` | module | `lit-html.mjs` | — |
+| `lit-html/directives/if-defined.js` | module | `lit-html.mjs` | — |
+| `lit-html/directives/live.js` | module | `lit-html.mjs` | — |
+| `lit-html/directives/ref.js` | module | `lit-html.mjs` | — |
 
-`@pwfabric/authoring` is a **frozen specifier**: it is kept so that a block
-written with `import { defineBlock } from '@pwfabric/authoring'` still links,
-and the module behind it is the renderer's own compatibility module (the
-runtime plus `defineBlock`), not an installed package. The renderer ships in
-`@pwfabric/runner`, which absorbed `@pwfabric/embed` (`@pwfabric/embed` is a
-deprecated alias whose code is now `@pwfabric/runner/embed`); the files an app
-carries (`assets/embed.js`, `assets/runner.js`) and the import map in the table
-are unchanged. A new block declares its props in its manifest and imports only
-the other specifiers of the table.
+A standalone app's renderer seeds every global of the table.
+`@pwfabric/authoring` and its global `__pwfabric_sdk` are not in the table
+since engine 5.0: a block declares its props in its manifest
+([block-manifest](block-manifest.md)), and a block module that imports
+`@pwfabric/authoring` fails rule 4 below. The renderer ships in `@pwfabric/runner`
+(`@pwfabric/runner/embed`; the package `@pwfabric/embed` is removed in engine
+5.0).
+
+`lit-html.mjs` lets a `mount` block ([block-module](block-module.md)) draw with
+Lit's templates; it answers every `lit-html` specifier of the table, so a page
+holds one Lit. `unsafe-html` is deliberately not listed: a block's words come
+from the app, never as markup. The reference producer builds it from the
+`lit-html` its CLI pins, writes it, and the package's licence under
+`LICENSES/`, only when a block module of the app imports one of those
+specifiers. For the static first paint (§2.5) it evaluates the package's server
+build instead, which touches no `document`.
 
 `zod` is **not** a shared module: a block's props are declared in its manifest
 and applied by the renderer without a validation library
@@ -925,9 +951,10 @@ visitor's page carries no zod. A block module that imports it fails rule 4.
 
 Rules:
 
-1. The import map MUST map every specifier in the table. An unmapped
-   specifier fails the whole module that imports it at link time.
-2. A standalone app's renderer MUST seed every global in the table before
+1. The import map MUST map every specifier in the table, a module-kind one
+   included even when the app does not ship its shim. An unmapped specifier
+   fails the whole module that imports it at link time.
+2. A standalone app's renderer MUST seed every global of the table before
    the first block module is imported; the shell needs no script of its own
    for it. A global nothing seeds still resolves (the shim exists) but its
    exports are `undefined`; a block that needs it degrades.
@@ -936,11 +963,15 @@ Rules:
 4. A block module MUST NOT import any other bare specifier. Relative imports
    inside the block's own compiled output are allowed. An import map resolves
    exact specifiers only, so a subpath (`@pwfabric/runtime/data`) is a
-   separate specifier: it is listed only when the package root re-exports all
-   of it, which is what lets the root shim serve it. Any other subpath is
-   unmapped; the reference compiler warns about it (`HOST_SUBPATH_IMPORT`).
-5. The list is versioned with the engine: a specifier is added only together
-   with its shim and its global.
+   separate specifier: a global-kind subpath is listed only when the package
+   root re-exports all of it, which is what lets the root shim serve it. Any
+   other subpath is unmapped; the reference compiler warns about it
+   (`HOST_SUBPATH_IMPORT`).
+5. A shell MAY preload the global-kind shims (`modulepreload`). It MUST NOT
+   preload a module-kind shim: only a page that draws a block importing it
+   fetches it.
+6. The list is versioned with the engine: a specifier is added only together
+   with its shim (and, for the global kind, its global).
 
 ## 4. `publish.json` (provisional)
 
