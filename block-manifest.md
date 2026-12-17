@@ -12,6 +12,8 @@ is, what a composer — human or model — needs to know to choose it without
 loading its code (`knowledge`), and the authoring metadata a host needs to
 place it (`definition`). It is the whole of a block's catalogue entry: a host
 that lists, searches or composes blocks reads manifests, never bundles.
+What the block's code exports, and how a renderer drives it, is
+[block-module](block-module.md).
 
 Schema: [`schemas/block-manifest.schema.json`](schemas/block-manifest.schema.json)
 (generated from the reference schema `AtomFileManifestSchema`, narrowed to
