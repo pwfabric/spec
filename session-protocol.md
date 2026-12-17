@@ -46,7 +46,6 @@ only when the app has a way in.
 | `doorScope` | issuer | The scope the door token is asked for (§3.4). Absent: the app has no door token. |
 | `resource` | issuer | The app's own resource indicator ([RFC 8707](https://www.rfc-editor.org/rfc/rfc8707)): sent as `resource=` on the authorize, code and refresh requests (§3.2, §3.3), and the resource the session's access token is for. |
 | `refresh` | issuer | `false`: the runner does not add `offline_access` to the scopes (§3.3). Absent or `true`: it does. |
-| `redirectPath` | issuer | Legacy callback path; honoured only when a callback already lands there. |
 | `loginUrl`, `registerUrl`, `logoutUrl`, `sessionUrl` | app door | The session server's addresses. `registerUrl` only when the door takes new accounts (`registration` `open` or `invite`). |
 | `registration` | app door | Who may make an account: `open`, `invite` or `closed` — the app's declaration, or its default, resolved by the publisher ([definitions](definitions.md#authjson)). A runner offers to sign up only when it is `open`; absent reads `closed`. |
 | `providers` | app door | `{ method, label?, labelKey? }[]` — the provider buttons, in the order the app declared them. `method` is the declared provider's `id` ([definitions](definitions.md#authjson)); `label` and `labelKey` word the button (`labelKey`, the app's own message, wins). Names only: no client id, address or secret reaches the envelope. A sign-in at a provider the app does not declare as one is an external issuer (§3), not a provider button. |
