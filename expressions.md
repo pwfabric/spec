@@ -211,6 +211,18 @@ is one behavior: `{ "type": "write", "sourceId": "cart", "op": "delete", "id":
 "{{item.id}}" }`. In a nested repeat they are the innermost element's. An
 event from a block outside any repeat has no `item` or `index`.
 
+While the list loads, and when it is empty, a repeating block can draw
+something in place of its rows:
+
+- `repeatLoading: { "when": "{{__loading.products}}", "count": 3, "blocks": [...] }`
+  — while `when` is truthy, `blocks` are drawn `count` times (1–50, default 1),
+  whatever the list holds: a skeleton. Each copy gets the id `<id>--loading-<n>`.
+- `repeatEmpty: [...]` — when the list is empty (or not a list) and nothing is
+  loading, these blocks are drawn once, each with the id `<id>--empty`.
+
+Neither has `item` or `index` in scope. Without them an empty list draws no
+children, as above.
+
 Repeats nest: an inner `repeat` such as `"{{item.reviews}}"` is evaluated with
 the outer `item`, and inside it `item` and `index` are the **inner** element
 and position. The outer `item` is not reachable from the inner template; there
@@ -267,6 +279,8 @@ currency code — fails the expression.
 | `formatDate(d, format?, locale?)` | `d` written by `format`: a style (`short`, `medium`, `long`, `full`) as `date()` writes it, or a pattern of `yyyy` `yy` (year), `MMMM` `MMM` (month name, short name), `MM` `M` (month number, two digits or one), `dd` `d` (day), `EEEE` `EEE` (weekday name, short name), any other character as written and text in `'…'` as written: `formatDate(d, 'd MMMM EEEE')` is `18 Kasım Çarşamba` in `tr-TR`. Names are in `locale`, else the app's locale; without a format, as `date(d)`; `""` when `d` is no date |
 | `map(list, f)` | a new list, one value per element. `f` is a field name or dotted path (`map(rows, 'price')`, like `pluck`), or an expression in quotes read with `item` and `index` bound to the element and its position and the helpers of this table — and nothing else of the page: `map(rows, 'item.price * item.qty')`. An expression that fails fails the call; `[]` for a non-list |
 | `filter(list, field, op, value)` | the elements whose `field` (a name or dotted path) passes `op` against `value`, with the operators and comparisons of a source's query ([data-protocol §3](data-protocol.md#3-query-language)): `eq`, `neq`, `gt`, `gte`, `lt`, `lte`, `in`, `contains`, `startsWith`. A `value` that is `undefined`, `null` or `""` is no constraint: the list is returned whole, as an empty search box widens a list; `[]` for a non-list |
+| `sortBy(list, field, direction)` | the list ordered by `field` (a name or dotted path), `direction` `'asc'` (default) or `'desc'`, compared as a source's query sorts ([data-protocol §3](data-protocol.md#3-query-language)): stable, numbers and dates as such. No `field`: the list as it is; `[]` for a non-list |
+| `search(list, text, ...fields)` | the elements whose `fields` (every text and number field when none is named) hold every word of `text`, compared as a source's `search` (case, Turkish letters and accents folded). No `text`: the list whole, as an empty search box widens a list; `[]` for a non-list |
 | `groupSum(list, groupField, sumField)` | an object: each value of `groupField` → the sum of `sumField` over the elements carrying it (values that are not numbers are skipped); a missing or empty group counts as `"unknown"`, as in `groupCount`. A budget's total per category is `groupSum(expenses, 'category', 'amount')` |
 | `entries(o)` | an object's members as a list of `{ key, value }`, in the object's order — what a chart or a `repeat` takes: `entries(groupSum(expenses, 'category', 'amount'))`; `[]` for a non-object |
 
