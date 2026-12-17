@@ -9,7 +9,7 @@
   "info": [],
   "layout": "canonical",
   "files": 4,
-  "contentHash": "sha256:507a2247eeb6827497b1b243e97feb1a81ea8ff3914367839f217d02aa9bb7ad",
-  "archiveSha256": null,
+  "contentHash": "sha256:87ac723bfa204a52e1a441a30019fc5f452a2efea4d3bc7a563aa443f52d691d",
+  "archiveSha256": "sha256:7bd956e353265184f15a6d089ba17b26f4cccbef0ac167d7abd32725175b8f7b",
   "atoms": []
 }

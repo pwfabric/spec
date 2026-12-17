@@ -3,7 +3,7 @@
   "format": "pwpack-format",
   "formatVersion": "1.0",
   "description": "The minimal case with ./ in front of every member, plus directory entries.",
-  "archiveSha256": "sha256:3cc5383f70207247244e288f4dc47dfacb4a9215520ce731634980e3be0ce87e",
+  "archiveSha256": "sha256:397370dd4a0b99a9dd7394cf9742e67169c47e4808c72d08a59ad28f2a35148e",
   "stage": "validate",
   "valid": true,
   "errors": [],
@@ -11,7 +11,7 @@
   "info": [],
   "layout": "canonical",
   "files": 3,
-  "contentHash": "sha256:b36ea49c6574b1f0dd865465753608c9c77cbe2d69e66295230a809d6b699aba",
+  "contentHash": "sha256:184f6e755bf9c5256657a537c177ae5b46b76e6a3693e984666c7563b3ec603b",
   "atoms": [
     {
       "kind": "block",

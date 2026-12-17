@@ -3,7 +3,7 @@
   "format": "pwpack-format",
   "formatVersion": "1.0",
   "description": "A long path carried in a GNU long-name record.",
-  "archiveSha256": "sha256:a0b0b9f0b942573d753d70ab4a906f2af6d5248ffe1b25555387eec4c463a6fa",
+  "archiveSha256": "sha256:da18ebfb364a456683a7d8949593dc3c93bb5ac092992197a839b6eadeceeb9f",
   "stage": "validate",
   "valid": true,
   "errors": [],
@@ -11,7 +11,7 @@
   "info": [],
   "layout": "canonical",
   "files": 4,
-  "contentHash": "sha256:f0227c3c741a9d763340067658dfe733b54ff93acf617164dc2c68af30a5551d",
+  "contentHash": "sha256:e1a24a426a2c7d300a5aeb83c063249469f3f0fb78b5da8fccb81a0c975da862",
   "atoms": [
     {
       "kind": "block",

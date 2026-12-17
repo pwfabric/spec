@@ -13,7 +13,7 @@
   "info": [],
   "layout": "canonical",
   "files": 3,
-  "contentHash": "sha256:dcf746e9f43e158a7c7fdddf7c938b767c990aea7a729c39a919a10804ef1d62",
-  "archiveSha256": null,
+  "contentHash": "sha256:24baf4197cd0ec99b0602b21f90e03ccef84447f29899e27117a1be334660064",
+  "archiveSha256": "sha256:bbaa45bff74419de82634c74b2c2d649fed411b19b2d3cc3d8d2078493ee7795",
   "atoms": []
 }

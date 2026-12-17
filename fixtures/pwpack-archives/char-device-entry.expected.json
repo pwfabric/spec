@@ -3,7 +3,7 @@
   "format": "pwpack-format",
   "formatVersion": "1.0",
   "description": "A character-device member.",
-  "archiveSha256": "sha256:66b5722ec34d683aa1f52a45dc16c88fb55996f7167378df4e4d84ffb24eb9d7",
+  "archiveSha256": "sha256:e7e830449bf3cda53f28db8ad9f18fea3c721002265557e0cd064ee98b71e016",
   "stage": "read",
   "valid": false,
   "errors": [

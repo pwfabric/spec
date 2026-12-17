@@ -11,8 +11,8 @@
   ],
   "layout": "canonical",
   "files": 20,
-  "contentHash": "sha256:aa3d48db40a1bcf28d65ab47dc27d68bcc3de801e5fc81d56373622f7a9a5c61",
-  "archiveSha256": "sha256:0dcce0082db14be8abe8f276dfa4718309b39a7ac7a71a8b32c085c44700e48c",
+  "contentHash": "sha256:89257db674a1fbbb04a40584d049d21c9d8788ac70b5c7c61a90089dac06cffd",
+  "archiveSha256": "sha256:557c40da11d683b847b5e2c4228fc8092e77d0d7fcf52c806d5c2f723ee216b7",
   "atoms": [
     {
       "kind": "auth-provider",

@@ -2,12 +2,13 @@
   "case": "format-version-newer",
   "format": "pwpack-format",
   "formatVersion": "1.0",
-  "description": "A pack declaring a newer major formatVersion, with an unknown member (ignored).",
-  "valid": true,
-  "errors": [],
-  "warnings": [
-    "FORMAT_VERSION_NEWER"
+  "description": "A pack declaring a newer major formatVersion, with an unknown member: refused.",
+  "valid": false,
+  "errors": [
+    "FORMAT_VERSION_UNSUPPORTED",
+    "RUNTIME_UNSUPPORTED"
   ],
+  "warnings": [],
   "info": [],
   "layout": "canonical",
   "files": 2,

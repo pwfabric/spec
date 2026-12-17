@@ -3,7 +3,7 @@
   "format": "pwpack-format",
   "formatVersion": "1.0",
   "description": "An innocent name whose ustar prefix field is ../..",
-  "archiveSha256": "sha256:8ad41dfd203823b4a3035b6a06a24376f4d26d4527069cb3ff24f49be70a30c0",
+  "archiveSha256": "sha256:67c24c15b1598411bf57a2b7f81e05c6460c59e4078ca2b094e5250eb12a4e6a",
   "stage": "read",
   "valid": false,
   "errors": [
