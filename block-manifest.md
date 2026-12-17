@@ -73,7 +73,7 @@ producer MUST NOT add members.
 |---|---|---|---|
 | `purpose` | non-empty string | yes | One sentence: what the block does. |
 | `useCases` | non-empty string[] (≥ 1) | yes | Situations that should reach for it. |
-| `composesWith` | string[] | yes | Atom ids that pair well with it (`<category>.<name>` for blocks, `platform/<name>` for capabilities). May be empty. |
+| `composesWith` | string[] | yes | Atom ids that pair well with it (`<category>.<name>` for blocks, `capability.<name>` for capabilities). May be empty. |
 | `antiPatterns` | non-empty string[] (≥ 1) | yes | When not to use it. |
 | `implementation` | string | no | Build detail for people and repair tools. A composer SHOULD NOT send it on every composition call; it is not catalogue text. |
 

@@ -1,5 +1,5 @@
 {
-  "id": "platform/persistence",
+  "id": "capability.persistence",
   "kind": "capability",
   "version": "1.0.0",
   "name": "Data & State Persistence",
@@ -16,8 +16,8 @@
       "Form submit that creates a record"
     ],
     "composesWith": [
-      "platform/entities",
-      "form.form"
+      "form.form",
+      "control.select"
     ],
     "antiPatterns": [
       "Client-only ephemeral UI state"

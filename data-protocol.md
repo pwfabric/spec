@@ -329,7 +329,7 @@ name in three places:
   inner repeat, `item` is the inner row.
 - A block's field-mapping prop, when another prop of the block receives the
   rows whole (`"items": "{{<id>}}"`): a prop whose value is a field name, such
-  as a repeater's `headingField` or a select's `labelKey`. A dotted value
+  as a list's `headingField` or a select's `labelKey`. A dotted value
   (`data.name`) reads its first segment.
 - `{{<id>.<n>.<field>}}` or `{{<id>[<n>].<field>}}` anywhere on the page, and
   `{{<id>.<field>}}`, which reads a list of one through

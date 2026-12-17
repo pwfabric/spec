@@ -53,7 +53,7 @@ rules of §5.
     "{{TITLE_FIELD}}": { "description": "the row field shown as each line's text", "type": "field" },
     "{{ROWS}}": "rows shown when the app has no records yet, in the shape of the live rows; [] for none"
   },
-  "usesBlocks": ["section", "heading", "repeater", "text"],
+  "usesBlocks": ["section", "heading", "container", "text"],
   "dataSources": [
     { "id": "records", "kind": "entity", "entityType": "{{ENTITY}}", "fallback": "{{ROWS}}" }
   ],
@@ -61,7 +61,7 @@ rules of §5.
     "id": "{{ID}}", "type": "section", "props": {},
     "children": [
       { "id": "{{ID}}-h", "type": "heading", "props": { "text": "{{TITLE}}", "level": "h2" } },
-      { "id": "{{ID}}-list", "type": "repeater", "repeat": "{{records}}", "props": {},
+      { "id": "{{ID}}-list", "type": "container", "repeat": "{{records}}", "props": {},
         "children": [{ "id": "{{ID}}-line", "type": "text", "props": { "content": "{{item.{{TITLE_FIELD}}}}" } }] }
     ]
   }
@@ -120,7 +120,7 @@ wiring members, never both and never neither.
 | Role | Snippet | Notes |
 |---|---|---|
 | `band` | one node of type `section` | A full-width page slab. A section-rooted pattern is a band, and a band is section-rooted. A band declares its `body`. |
-| `part` | not rooted in `section` | Goes inside a band: a card, a container, a repeater row. |
+| `part` | not rooted in `section` | Goes inside a band: a card, a container, a repeated row. |
 | `shell` | carries a main slot (§3.4) | The frame the bands sit in. Declares `chrome` and a `body` other than `any`; `chrome: "none"` allows only `body: "flow"`. A shell whose body is `split` declares `detail`; no other pattern does. |
 | `weave` | carries a main slot (§3.4) | A body arrangement the bands of a page are laid out in. |
 

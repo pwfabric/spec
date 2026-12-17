@@ -2,7 +2,7 @@
   "blocks": [
     {
       "id": "list",
-      "type": "repeater",
+      "type": "container",
       "repeat": "{{state.tabs}}",
       "children": [
         {
