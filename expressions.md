@@ -144,7 +144,7 @@ again.
 - **Strings**: in `'…'` or `"…"`; `\n` and `\t` are a newline and a tab, `\`
   before any other character is that character.
 - **Literals**: `true`, `false`, `null`, `undefined`.
-- **Punctuation**: `( ) [ ] . , ? :` and the operators of §4.4.
+- **Punctuation**: `( ) [ ] { } . , ? :` and the operators of §4.4.
 
 Any other character is a syntax error, as is anything left over after a
 complete expression.
@@ -186,6 +186,11 @@ From the loosest binding to the tightest:
 
 Operators of one level associate left to right: `'a' + 1 + 2` is `"a12"`,
 `1 + 2 + 'a'` is `"3a"`. Parentheses group. `[a, b]` is a list.
+`{ n: a, 'a key': b }` is an object: each key is a name or a string, each
+value an expression; a later key of the same name wins. It is how a message
+gets its values, `t('cart.count', { n: items.length })`. A `}` right before
+the closing `}}` ends the expression early, so write a space between them:
+`{{ { n: 1 }.n }}`.
 
 `??` binds tighter than `&&` and `||`, which differs from JavaScript:
 `a ?? b == c` is `a ?? (b == c)`. Write parentheses where it matters.
