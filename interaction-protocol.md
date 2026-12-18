@@ -278,6 +278,12 @@ ends access when the instance is unmounted.
 consumer ignores; a new major needs an explicit exchange between host and
 consumer. The protocol is versioned apart from the engine and the formats.
 
+Engine 5.0.1 adds, within `"1.0"`, array inputs (§4), the `query` of
+`navigate_page` (§8) and a write handler's reported outcome (§7). Each is an
+addition a 1.0 consumer can ignore: it does not call an action whose field
+type it does not know, it may leave `query` out, and a write's value was
+always the handler's JSON.
+
 ## Conformance
 
 In the engine repository, the runner's tests (`interaction/controller.test.ts`,
