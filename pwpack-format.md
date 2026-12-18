@@ -31,6 +31,7 @@ Schema: [`schemas/pwpack-format.schema.json`](schemas/pwpack-format.schema.json)
 │   ├── media/<key>.json            media declarations (no bytes)   → §1.3
 │   ├── content/<typeId>.json       records the app ships (published) → data-protocol §6
 │   ├── data/<typeId>.json          development records (never published) → data-protocol §6
+│   ├── host.mjs                    the app's host hook (OPTIONAL, since engine 5.0.1) → pwapp-format §2.8
 │   └── unmet.json                  needs the producer could not meet, when any
 ├── public/                         files served as they are at the app's root (only in an app, when any) → §1.4
 ├── media/                          content files: images, video, fonts (only when any)

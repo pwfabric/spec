@@ -18,8 +18,9 @@ The reference types are `AppInteraction`, `InteractionSnapshot`,
 `InteractionOptions` and `createMcpToolAdapter` (`@pwfabric/runner`).
 
 **Why draft.** 1.0 has no negotiated version exchange, no portable
-enforcement of a publisher's trust, no transactional write receipts and no
-durable subscription. Those are the parts expected to move.
+enforcement of a publisher's trust, no transactional write receipts (a write's
+outcome, §7, is the handler's report, not a receipt the host can verify) and
+no durable subscription. Those are the parts expected to move.
 
 ## 1. Parties
 
@@ -30,7 +31,10 @@ durable subscription. Those are the parts expected to move.
 | **publisher** | a trusted block of the app (§7) | the `pw:publish` event |
 
 The protocol is off unless the host passes `interaction` when it mounts the
-app; without it the instance has no `interaction`. One `interaction` object
+app; without it the instance has no `interaction`. A built app turns it on
+with its host hook, `app/host.mjs` (since engine 5.0.1,
+[pwapp-format §2.8](pwapp-format.md#28-the-host-hook)): the generated boot
+passes the hook's `interaction` and `onInstance` to `runApp`. One `interaction` object
 belongs to one instance; a host gives each consumer session its own. The
 instance id it reports is informational, scoped to the page, and never a
 credential.
@@ -90,13 +94,27 @@ No other member is allowed. The input schema is a flat object:
   optionally `required`; no other keyword;
 - a property name matches `^[a-zA-Z_][a-zA-Z0-9_-]{0,63}$` and is not
   `__proto__`, `prototype` or `constructor`;
-- a property is `{ type, description?, enum? }`, `type` one of `string`,
-  `number` (finite), `integer` (a safe integer), `boolean`; `enum` is a
-  non-empty list of values of that type;
+- a property is a **scalar** `{ type, description?, enum? }`, `type` one of
+  `string`, `number` (finite), `integer` (a safe integer), `boolean`; `enum` is
+  a non-empty list of values of that type;
+- or an **array** (since engine 5.0.1) `{ type: "array", description?, items,
+  minItems?, maxItems }`: `items` is `{ type, enum? }` with a scalar `type` and
+  an optional `enum` as above, and no other keyword; `maxItems` is an integer
+  from 1 to 64 and required; `minItems` is an integer from 0 to `maxItems`
+  (absent: 0). An array input holds no arrays or objects;
 - `required` lists distinct names of `properties`.
 
-Nested objects and arrays are not inputs in 1.0. Registering a descriptor that
-breaks a rule, or a second action with the same id, fails.
+```json
+{ "id": "compare_solutions", "description": "Compare up to three solutions", "effect": "ui",
+  "inputSchema": { "type": "object", "properties": {
+      "ids": { "type": "array", "items": { "type": "string", "enum": ["bpm", "crm", "erp"] }, "minItems": 2, "maxItems": 3 } },
+    "required": ["ids"], "additionalProperties": false } }
+```
+
+Nested objects, arrays of arrays and arrays of objects are not inputs.
+Registering a descriptor that breaks a rule, or a second action with the same
+id, fails. A consumer that meets a field type it does not know does not call
+that action.
 
 ## 5. Revisions and staleness
 
@@ -122,8 +140,9 @@ transport.
 3. No other call of this instance is in progress. Else `busy`.
 4. `id` names an action the consumer may see. Else `denied`.
 5. `input` is a plain JSON object that fits the schema: every `required` name
-   present, every name declared, every value of its type and in its `enum`.
-   Else `invalid_input`.
+   present, every name declared, every value of its type and in its `enum`;
+   an array value a list of `minItems` to `maxItems` values, each of the
+   `items` type and in its `enum`. Else `invalid_input`.
 6. `authorize` returns `true`. Else `denied`.
 7. For a `write`: `confirmWrite` returns `true` (else `denied`); then
    `authorize` is asked again, and a refusal now is `stale`.
@@ -172,11 +191,44 @@ through `observe`, and a name check cannot isolate a hostile script, so only
 blocks the host trusts are allowed.
 
 A block publishes the same handlers its own controls use. A handler is
-`(input, signal, onCommit?)`. It MAY call `onCommit(callback)` once before it
+`(input, signal, onCommit?)`. It returns a JSON value or a promise of one; the
+call settles when the promise does. It MAY call `onCommit(callback)` once before it
 returns: the host runs `callback` after the result is copied and the call is
 still fresh, so the page shows the result only when the consumer gets it. A
 stale call never runs it; a throw from it makes the result `outcome_unknown`.
 `onCommit` never authorizes or starts a write; it only stages what is shown.
+
+**A write's outcome** (since engine 5.0.1). A `write` handler of a mount block
+reports the write as done only when it is: it runs the write with the block's
+`ctx.perform(action)` ([block-module §2](block-module.md)), awaits it, and
+returns what the consumer should learn — typically the record's id, or the
+failure's `reason`:
+
+```js
+handler: async (input) => {
+  const out = await ctx.perform({ type: 'write', sourceId: 'requests', op: 'create', values: { solutions: input.ids } })
+  return out.ok ? { written: true, id: out.record.id } : { written: false, reason: out.reason }
+}
+```
+
+The host confirmed the write before the handler ran (§6, step 7); `perform`
+neither asks nor authorizes. The handler's value is the call's value, so a
+consumer reads a refused write as `ok: true` with the app's own failure in
+`value`; `failed` stays for a handler that throws. The write's own effects —
+its status keys, its `onSuccess`, the refetch of the page's sources — run
+before `perform` resolves, and when one of them moves the revision (a
+navigation, a block that publishes again) the call is `outcome_unknown` (§6):
+the consumer observes and reconciles. A handler that runs a write MUST declare
+`effect: "write"`.
+
+A block whose published content changes with the write (a form's step, a
+"sent" flag) SHOULD hold back publishing again until its handler has settled,
+and publish once after: publishing during the write moves the revision, and
+the call ends `outcome_unknown` although the write succeeded.
+
+`perform` runs the action as given; it resolves no expression. Values the page
+holds (a form's fields) reach the action through a prop the page binds
+(`"tools": "{{…}}"`), never by evaluating text that came with the input.
 
 ## 8. `navigate_page`
 
@@ -184,12 +236,24 @@ When `pages` names at least one page of the app, the runner registers:
 
 ```json
 { "id": "navigate_page", "description": "Navigate to an allowed page of this app", "effect": "ui",
-  "inputSchema": { "type": "object", "properties": { "page": { "type": "string", "enum": ["home", "menu"] } },
-                   "required": ["page"], "additionalProperties": false } }
+  "inputSchema": { "type": "object", "properties": {
+      "page": { "type": "string", "enum": ["home", "solution"] },
+      "query": { "type": "string", "description": "Optional query for the page: …" } },
+    "required": ["page"], "additionalProperties": false } }
 ```
 
-Its value is `{ "accepted": true | false }`. The navigation itself moves the
-revision, so the consumer observes again.
+`query` (since engine 5.0.1) is optional. When given, it is `key=value` pairs
+joined by `&` — every key non-empty, each character a letter, a digit, a
+percent escape or one of `-._~!$'()*+,;:@`, at most 256 characters — and it
+goes after the page's address: `{ "page": "solution", "query": "id=bpm" }`
+opens `solution?id=bpm`, as a link to it would. A query with a `#`, `/` or `?`,
+a space, a control or non-ASCII character, a malformed escape, or more than
+256 characters is `invalid_input`; the page then is not opened.
+
+The navigation runs when the call commits (§7), so a navigation that happened
+is reported as done. Its value is `{ "page": "<key>" }`, with `"query"` when
+one was given. The navigation itself moves the revision, so the consumer
+observes again.
 
 ## 9. Values and limits
 
@@ -223,9 +287,16 @@ ends access when the instance is unmounted.
 consumer ignores; a new major needs an explicit exchange between host and
 consumer. The protocol is versioned apart from the engine and the formats.
 
+Engine 5.0.1 adds, within `"1.0"`, array inputs (§4), the `query` of
+`navigate_page` (§8) and a write handler's reported outcome (§7). Each is an
+addition a 1.0 consumer can ignore: it does not call an action whose field
+type it does not know, it may leave `query` out, and a write's value was
+always the handler's JSON.
+
 ## Conformance
 
 In the engine repository, the runner's tests (`interaction/controller.test.ts`,
 `interaction/surface.dom.test.ts`) cover descriptor and input validation,
 enums, revisions across navigation, write confirmation, publication and its
-release, and disposal.
+release, and disposal; array inputs (their bounds, item types and the
+refused shapes).

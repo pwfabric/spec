@@ -37,6 +37,7 @@ assets/runner.<hash8>.js           the runner, an ES module exporting runApp  (R
 assets/theme.<hash8>.css           the app's tokens as CSS custom properties  (RECOMMENDED)
 assets/frame.<hash8>.css           first-frame style text pages share (§2.5)  (when any)
 assets/boot.<hash8>.js             the module that calls runApp (§2)          (RECOMMENDED)
+assets/host.<hash8>.js             the app's host hook, compiled (§2.8)       (when the app has app/host.mjs)
 _headers                           response headers for static hosts (§2.1, §2.2, §2.6) (RECOMMENDED)
 _redirects                         the app's redirects (§2.6)                (when it declares any)
 robots.txt                         crawlers may read the app (§2.4)           (RECOMMENDED)
@@ -306,10 +307,10 @@ both enforces both; the browser then reports one violation per policy.
 | `default-src` | `'none'` | Nothing that is not listed. |
 | `script-src` | `'self' blob:`, the import map's `'sha256-…'`, the page-hints script's, the colour-scheme script's when the shell carries one ([appearance §4.1](appearance.md#41-the-visitors-choice)) and, with a static first paint, the first-paint script's; plus placed blocks' `script` origins and the app's scripts' origins | Runtime files are on the app's origin; block and engine modules are verified (§5) and imported from `blob:` URLs; the import map and the first-paint script (§2.5) are the inline scripts. A block that loads a library from another origin declares it ([block-manifest, `origins`](block-manifest.md#origins)). The app's scripts ([envelope §2.2](envelope.md#22-scripts-and-consent)): each `src`'s origin and its `origins.script`. |
 | `style-src` | `'self' 'unsafe-inline'`, plus placed blocks' `style` origins | The renderer draws `<style>` elements at run time (per-page base, visibility, state, responsive and dark-theme rules) and blocks set `style` attributes; neither can be hashed ahead of time. |
-| `img-src`, `media-src` | `'self' data: blob:`, plus media origins, placed blocks' `img` / `media` origins, and in `img-src` only the app's scripts' `origins.img` and the favicon's origin when it is another origin's | Media origins: `publish.json` `media[]` and absolute URLs in receipt props other than links (`href`, `…Href`, `link`, `url`, `to`). |
-| `frame-src` | media origins, placed blocks' `frame` origins and the app's scripts' `origins.frame`, and `'self'` when a page frames a document of the app's own media, when there are any | Embeds name their address in a prop; a block that builds its embed address declares the origin. A page frames its own media when a block prop other than a link holds `pwpack/media/<file>` ending in `.pdf` or `.txt` (`./` or `/` before it names the same file); an image, a sound or a video is not framed, and neither is the app's own `.html` / `.htm` — same-origin HTML in a frame runs as the app, so it never opens `frame-src 'self'`. |
+| `img-src`, `media-src` | `'self' data: blob:`, plus media origins, placed blocks' `img` / `media` origins, connections' `img` / `media` origins ([definitions](definitions.md), `origins`), and in `img-src` only the app's scripts' `origins.img` and the favicon's origin when it is another origin's | Media origins: `publish.json` `media[]` and absolute URLs in receipt props other than links (`href`, `…Href`, `link`, `url`, `to`). |
+| `frame-src` | media origins, placed blocks' and connections' `frame` origins and the app's scripts' `origins.frame`, and `'self'` when a page frames a document of the app's own media, when there are any | Embeds name their address in a prop; a block that builds its embed address declares the origin. A page frames its own media when a block prop other than a link holds `pwpack/media/<file>` ending in `.pdf` or `.txt` (`./` or `/` before it names the same file); an image, a sound or a video is not framed, and neither is the app's own `.html` / `.htm` — same-origin HTML in a frame runs as the app, so it never opens `frame-src 'self'`. |
 | `font-src` | `'self'` only | Fonts are the app's own files (§2.3). No font origin is added, and a block cannot declare one ([block-manifest, `origins`](block-manifest.md#origins)): a block that needs a face ships it in the app's `media/fonts/`. |
-| `connect-src` | `'self'`, plus every origin the app's data and sign-in reach | Absolute `rest` endpoints in receipts; declared engines' `host` resolved with the connection's `config` ([connector-manifest §3.1](connector-manifest.md#31-templates)); the addresses of the envelope `auth.json` and an external issuer; placed blocks' `connect` origins; the app's scripts' `origins.connect`. |
+| `connect-src` | `'self'`, plus every origin the app's data and sign-in reach | Absolute `rest` endpoints in receipts, and their `upload.origins` ([data-protocol §4.5](data-protocol.md#45-files-sent-straight-to-storage)); declared engines' `host` resolved with the connection's `config` ([connector-manifest §3.1](connector-manifest.md#31-templates)); the addresses of the envelope `auth.json` and an external issuer; placed blocks' `connect` origins; the app's scripts' `origins.connect`. |
 | `base-uri` | `'self'` | A host injects `<base href>` for path routing (§2); `'none'` would make the browser ignore it. |
 | `object-src` | `'none'` | |
 | `frame-ancestors` | `'none'`; `'self'` on the app's own media | Header only. A host that frames the app replaces it. |
@@ -894,6 +895,50 @@ not read it.
 
 A producer writes the file with every object's keys sorted, so the same app
 gives the same bytes. A page's own appearance (appearance §1.1) is not in it.
+
+### 2.8 The host hook
+
+Since engine 5.0.1. An app MAY carry `app/host.mjs`
+([pwpack-format §1](pwpack-format.md#1-folder-layout)): an ES module of the
+app's own that turns on [Interaction](interaction-protocol.md) and receives the
+mounted instance, without a host rewriting the boot module. It MAY export:
+
+| Export | Meaning |
+|---|---|
+| `interaction` | The `runApp` `interaction` options ([interaction-protocol §2](interaction-protocol.md#2-host-options)): `discover`, `authorize`, `confirmWrite`, `pages`, `allowBlock`. |
+| `onInstance(instance, engine)` | Called with the mounted instance, as `runApp`'s `onInstance`; `engine` is `{ createMcpToolAdapter }` ([interaction-protocol §10](interaction-protocol.md#10-tool-projection)). |
+
+Any other export is ignored; a hook that exports neither does nothing.
+
+```js
+// app/host.mjs
+export const interaction = { pages: ['home', 'solution'], allowBlock: (id) => id === 'assistant',
+  discover: () => true, authorize: () => true, confirmWrite: (action, input) => window.confirm(action.description) }
+export function onInstance(instance, { createMcpToolAdapter }) { /* answer the assistant block */ }
+```
+
+A producer compiles it as the app's other code (bundled with the files under
+`app/` it imports; a host import stays external), serves it as
+`assets/host.<hash8>.js`, and writes a boot module that imports it and passes
+`runApp` only those two members, before its own options:
+
+```js
+// assets/boot.<hash8>.js, with a host hook
+import { runApp, createMcpToolAdapter } from './runner.9094f562.js'
+import * as host from './host.5c2f9a10.js'
+const hooks = {}
+if (host.interaction && typeof host.interaction === 'object') hooks.interaction = host.interaction
+if (typeof host.onInstance === 'function') hooks.onInstance = (instance) => host.onInstance(instance, { createMcpToolAdapter })
+runApp({ ...hooks, manifestLocks: { … }, source: './pwpack', blocks: './blocks/', engines: './engines', renderer: './assets/embed.4f99b147.js', router: 'hash' })
+```
+
+The hook is the app author's code with the trust of the app's own blocks: it
+runs in the page and may do what the page may. It adds no inline script and
+no policy source — it is a module of the app's own origin (`script-src
+'self'`, §2.1) — and it cannot replace an engine option. A hook that does not
+compile fails the build (`HOST_MODULE_INVALID`). The decisions it carries are
+the host's (interaction-protocol §2): write `authorize` and `confirmWrite`
+deny-by-default, and confirm a write in the page's own interface.
 
 ## 3. The import map and shared modules
 

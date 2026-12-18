@@ -197,7 +197,7 @@ run actions. It still reports the events to its host.
 | `values` | The fields a `create` or an `update` sends, as the JSON body. An `update` sends only these (a partial record). |
 | `method` | Since engine 5.0. `POST`, `PUT`, `PATCH` or `DELETE`, in place of the verb `op` implies. Over HTTP only; an `entity` source writes through its store. |
 | `path` | Since engine 5.0. A path under the source's endpoint: the request goes to `<endpoint>[/<id>]/<path>` (`{ "op": "update", "id": "{{item.id}}", "method": "POST", "path": "answer" }` is `POST <endpoint>/<id>/answer`). A `..` segment or a host in `path` is refused: the request never leaves the source's address. |
-| `statusKeys` | Optional page-state keys the write drives, exactly as a form binding's (§4.2). Since engine 5.0 `progress` follows an upload from 0 to 100: a write whose values carry a `File` is sent as `multipart/form-data`. |
+| `statusKeys` | Optional page-state keys the write drives, exactly as a form binding's (§4.2). Since engine 5.0 `progress` follows an upload from 0 to 100: a write whose values carry a `File` is sent as `multipart/form-data`, or its files go straight to storage when the source declares `upload` (§4.5). |
 | `onSuccess` | Optional page actions (§1.2) run in order once the write has succeeded and every source has been fetched again; never after a failed write. A `write` or an `auth:*` action among them is not run. May read `result`, the record the write returned, with its `id` (`{{result.id}}`): a string that reads `result` is resolved after the write, against the page scope plus `result`; every other string is resolved with the rest of the action, when it fires. |
 
 The action is resolved like the rest of its block's props (a block's `action`)
@@ -241,6 +241,7 @@ a write-only source read (§4.4).
 | `refreshInterval` | Re-fetch period. |
 | `fallback` | Sample data, bound only when **nothing is connected** to serve the source — the source's `query` is applied to it (§2.5). Never bound for a real failure. |
 | `fields` | The record's fields, name → declared type (`{ "name": "text", "qty": "number" }`). A write to the source sends these and no other value, each as its type (§4.1). A producer that knows the app's entity declaration ([definitions](definitions.md#entitiesjson)) SHOULD write it on every own-records `entity` source without `aggregate` — every declared field except those the server sets by role (`owner`, `createdAt`, `updatedAt`) — and every later rewrite of the source carries it. An author MAY write it on any source. |
+| `upload` | `rest`, since engine 5.0.1: `{ path, origins? }` — a file a write carries goes straight to storage, at an address the app's API signs (§4.5). Absent: the write is sent as `multipart/form-data`. |
 | `requiresSession` | `true`: only a signed-in visitor can be answered for this source (§2.6). While nobody is signed in it is not fetched, and binds the refusal it would get; while the host does not know yet who is signed in, it is loading. |
 | `notFoundWhenEmpty` | `true`: the source is the record the page shows (a detail page's `?id=`). When it settles with no record — status 404, no row (`null`, absent or `[]`), or idle (§1.1) — the page is not found and its host renders the app's not-found page at the same address ([envelope §3](envelope.md#3-routing-and-links)). Any other error is not "not found". A runtime tells its host once per page, and never in a non-interactive render. |
 
@@ -579,7 +580,9 @@ sends what was gathered, as gathered. The same holds for the `write` action
 `Blob` or `FileList`, or a list holding one) makes the write fail before
 anything is sent: `reason` `validation`, `fields` naming the field, and a
 developer message in `detail`. A record stores values, so a file is uploaded
-first (media) and the record stores what the upload answered. **A file is
+first (media) and the record stores what the upload answered. A `rest` source
+without `entityType` is the author's own server and takes files: as
+`multipart/form-data`, or through storage (§4.5). **A file is
 never dropped**: a file chosen in a file control (`<input type="file" name>`)
 inside the form counts as gathered under the control's name even when the form
 block left it out of its values, so the write fails as above instead of
@@ -698,6 +701,48 @@ declared as the write target. A source is write-only when:
 This lets a visitor submit to a collection they may create in but not list —
 an enquiry, an RSVP — without the page asking for rows the server would
 refuse.
+
+### 4.5 Files sent straight to storage
+
+Since engine 5.0.1. A large file need not pass through the app's server: the
+server signs a short-lived address and the browser sends the bytes to the
+storage itself. Every object store that signs a `PUT` works (S3 and the stores
+that speak its API, Azure Blob Storage, Google Cloud Storage); the runtime
+knows none of them by name. The source says so once, and the pages that write
+to it do not change:
+
+```json
+{ "id": "releases", "kind": "rest", "endpoint": "/api/releases",
+  "upload": { "path": "uploads", "origins": ["https://files.example.com"] } }
+```
+
+For a write whose values carry files, a runtime:
+
+1. asks, for each file, `POST <endpoint>/<path>` with
+   `{ "name", "size", "type" }`, with the source's headers and credential. The
+   answer is read as a write's: `{ "url", "value", "headers"? }`, or the same
+   under `data`.
+2. sends the file's bytes as the body of a `PUT` to `url`, with `headers` as
+   answered (Azure Blob Storage wants `x-ms-blob-type: BlockBlob`). It MUST NOT
+   send the visitor's token there. `statusKeys.progress` counts the bytes of
+   all files.
+3. sends the write as JSON, with `value` in the file's place — a list of them
+   for a list of files. An empty file control is left out.
+
+`url` MUST be on the page's own origin or on one of `origins`; another address
+is refused and nothing is sent. `origins` follow the rules of a block's
+`connect` origins and join the app's `connect-src`
+([pwapp-format §2.1](pwapp-format.md#21-content-security-policy)).
+
+The write fails, and the record is not written, when the API refuses the file
+(its status gives the `reason`, §4.2), or when the answer is unusable or
+storage refuses the bytes (`fields` names the field).
+
+**The server decides.** It checks who asks, the size and the type before it
+signs, signs one object for a short time, and checks the stored object itself
+before it accepts the record: `value` comes back from a browser. The storage's
+CORS rules MUST allow `PUT` and the signed headers from the app's origin. Files
+whose record was never written are the server's to delete.
 
 ## 5. Record endpoints of a session server
 
