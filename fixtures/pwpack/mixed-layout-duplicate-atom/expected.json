@@ -8,10 +8,11 @@
     "LAYOUT_MIXED"
   ],
   "warnings": [
-    "UNKNOWN_ATOM_FAMILY",
+    "UNKNOWN_ATOM_FAMILY"
+  ],
+  "info": [
     "UNKNOWN_TOP_LEVEL"
   ],
-  "info": [],
   "layout": "mixed",
   "files": 5,
   "contentHash": "sha256:9a6bd33da59c7d27ec5375c71c45c86bcfb044a4c4d951fa7ca5a4354b932c3f",

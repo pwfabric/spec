@@ -5,10 +5,10 @@
   "description": "The minimal case as an author’s source folder: package.json, tsconfig.json, vitest.config.ts, scripts/ and test/ beside it. None of it is pack content, so the content hash equals minimal’s.",
   "valid": true,
   "errors": [],
-  "warnings": [
+  "warnings": [],
+  "info": [
     "UNKNOWN_TOP_LEVEL"
   ],
-  "info": [],
   "layout": "canonical",
   "files": 8,
   "contentHash": "sha256:184f6e755bf9c5256657a537c177ae5b46b76e6a3693e984666c7563b3ec603b",

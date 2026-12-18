@@ -7,10 +7,10 @@
   "stage": "validate",
   "valid": true,
   "errors": [],
-  "warnings": [
+  "warnings": [],
+  "info": [
     "UNKNOWN_TOP_LEVEL"
   ],
-  "info": [],
   "layout": "canonical",
   "files": 4,
   "contentHash": "sha256:184f6e755bf9c5256657a537c177ae5b46b76e6a3693e984666c7563b3ec603b",

@@ -135,7 +135,10 @@ A root `test/` is not pack content; a pack that ships its tests keeps them in
 Everything else is dropped. The content hash (§3.3) is over the pack
 content, so a pack read from its source folder and the same pack read from
 its archive have the same identity. Validation still reports what it finds
-outside the pack content (`UNKNOWN_TOP_LEVEL`), so an author sees it.
+outside the pack content (`UNKNOWN_TOP_LEVEL`), so an author sees it: a note,
+since an author's tooling belongs beside the pack. A reader MAY report a name
+one letter (or a case) from `app`, `atoms`, `media` or `public` as a warning
+instead: most likely that folder mistyped, its content left out.
 
 A Markdown file directly in `atoms/` or directly in an atom-family directory
 (`atoms/README.md`, `atoms/blocks/README.md`)
@@ -669,7 +672,7 @@ an `error` makes the pack invalid.
 | `LEGACY_ASSETS_FOLDER` | error | A file under `app/assets/`, which is not part of the format and is not read (§1 rule 8). Declarations go in `app/media/`, bytes in `media/`. |
 | `JSON_INVALID` | warning | Any other `.json` file does not parse. |
 | `CASE_CONFLICT` | warning | Two paths that differ only in case or Unicode normalisation (the lower case of their NFC form is equal), or a file and a directory that do; one is lost on a case-insensitive file system (§1 rule 6). |
-| `UNKNOWN_TOP_LEVEL` | warning | A top-level entry outside the pack content (§1.2), other than `package.json`. |
+| `UNKNOWN_TOP_LEVEL` | info | A top-level entry outside the pack content (§1.2), other than `package.json` (§1.2 on a name one letter from a pack folder). |
 | `UNKNOWN_ATOM_FAMILY` | warning | A directory under `atoms/` that is not a family of §1.1, or a file directly in `atoms/` that is not Markdown. |
 | `LAYOUT_ROOTLESS` | error | Atom families at the root (the pre-`atoms/` layout). An error since engine 5.0; a 4.x reader warned. |
 | `LAYOUT_MIXED` | error | `atoms/` and root atom families together. An error since engine 5.0; a 4.x reader warned. |
