@@ -18,8 +18,9 @@ The reference types are `AppInteraction`, `InteractionSnapshot`,
 `InteractionOptions` and `createMcpToolAdapter` (`@pwfabric/runner`).
 
 **Why draft.** 1.0 has no negotiated version exchange, no portable
-enforcement of a publisher's trust, no transactional write receipts and no
-durable subscription. Those are the parts expected to move.
+enforcement of a publisher's trust, no transactional write receipts (a write's
+outcome, §7, is the handler's report, not a receipt the host can verify) and
+no durable subscription. Those are the parts expected to move.
 
 ## 1. Parties
 
@@ -187,11 +188,35 @@ through `observe`, and a name check cannot isolate a hostile script, so only
 blocks the host trusts are allowed.
 
 A block publishes the same handlers its own controls use. A handler is
-`(input, signal, onCommit?)`. It MAY call `onCommit(callback)` once before it
+`(input, signal, onCommit?)`. It returns a JSON value or a promise of one; the
+call settles when the promise does. It MAY call `onCommit(callback)` once before it
 returns: the host runs `callback` after the result is copied and the call is
 still fresh, so the page shows the result only when the consumer gets it. A
 stale call never runs it; a throw from it makes the result `outcome_unknown`.
 `onCommit` never authorizes or starts a write; it only stages what is shown.
+
+**A write's outcome** (since engine 5.0.1). A `write` handler of a mount block
+reports the write as done only when it is: it runs the write with the block's
+`ctx.perform(action)` ([block-module §2](block-module.md)), awaits it, and
+returns what the consumer should learn — typically the record's id, or the
+failure's `reason`:
+
+```js
+handler: async (input) => {
+  const out = await ctx.perform({ type: 'write', sourceId: 'requests', op: 'create', values: { solutions: input.ids } })
+  return out.ok ? { written: true, id: out.record.id } : { written: false, reason: out.reason }
+}
+```
+
+The host confirmed the write before the handler ran (§6, step 7); `perform`
+neither asks nor authorizes. The handler's value is the call's value, so a
+consumer reads a refused write as `ok: true` with the app's own failure in
+`value`; `failed` stays for a handler that throws. The write's own effects —
+its status keys, its `onSuccess`, the refetch of the page's sources — run
+before `perform` resolves, and when one of them moves the revision (a
+navigation, a block that publishes again) the call is `outcome_unknown` (§6):
+the consumer observes and reconciles. A handler that runs a write MUST declare
+`effect: "write"`.
 
 ## 8. `navigate_page`
 
