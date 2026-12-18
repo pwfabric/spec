@@ -37,6 +37,7 @@ assets/runner.<hash8>.js           the runner, an ES module exporting runApp  (R
 assets/theme.<hash8>.css           the app's tokens as CSS custom properties  (RECOMMENDED)
 assets/frame.<hash8>.css           first-frame style text pages share (§2.5)  (when any)
 assets/boot.<hash8>.js             the module that calls runApp (§2)          (RECOMMENDED)
+assets/host.<hash8>.js             the app's host hook, compiled (§2.8)       (when the app has app/host.mjs)
 _headers                           response headers for static hosts (§2.1, §2.2, §2.6) (RECOMMENDED)
 _redirects                         the app's redirects (§2.6)                (when it declares any)
 robots.txt                         crawlers may read the app (§2.4)           (RECOMMENDED)
@@ -894,6 +895,50 @@ not read it.
 
 A producer writes the file with every object's keys sorted, so the same app
 gives the same bytes. A page's own appearance (appearance §1.1) is not in it.
+
+### 2.8 The host hook
+
+Since engine 5.0.1. An app MAY carry `app/host.mjs`
+([pwpack-format §1](pwpack-format.md#1-folder-layout)): an ES module of the
+app's own that turns on [Interaction](interaction-protocol.md) and receives the
+mounted instance, without a host rewriting the boot module. It MAY export:
+
+| Export | Meaning |
+|---|---|
+| `interaction` | The `runApp` `interaction` options ([interaction-protocol §2](interaction-protocol.md#2-host-options)): `discover`, `authorize`, `confirmWrite`, `pages`, `allowBlock`. |
+| `onInstance(instance, engine)` | Called with the mounted instance, as `runApp`'s `onInstance`; `engine` is `{ createMcpToolAdapter }` ([interaction-protocol §10](interaction-protocol.md#10-tool-projection)). |
+
+Any other export is ignored; a hook that exports neither does nothing.
+
+```js
+// app/host.mjs
+export const interaction = { pages: ['home', 'solution'], allowBlock: (id) => id === 'assistant',
+  discover: () => true, authorize: () => true, confirmWrite: (action, input) => window.confirm(action.description) }
+export function onInstance(instance, { createMcpToolAdapter }) { /* answer the assistant block */ }
+```
+
+A producer compiles it as the app's other code (bundled with the files under
+`app/` it imports; a host import stays external), serves it as
+`assets/host.<hash8>.js`, and writes a boot module that imports it and passes
+`runApp` only those two members, before its own options:
+
+```js
+// assets/boot.<hash8>.js, with a host hook
+import { runApp, createMcpToolAdapter } from './runner.9094f562.js'
+import * as host from './host.5c2f9a10.js'
+const hooks = {}
+if (host.interaction && typeof host.interaction === 'object') hooks.interaction = host.interaction
+if (typeof host.onInstance === 'function') hooks.onInstance = (instance) => host.onInstance(instance, { createMcpToolAdapter })
+runApp({ ...hooks, manifestLocks: { … }, source: './pwpack', blocks: './blocks/', engines: './engines', renderer: './assets/embed.4f99b147.js', router: 'hash' })
+```
+
+The hook is the app author's code with the trust of the app's own blocks: it
+runs in the page and may do what the page may. It adds no inline script and
+no policy source — it is a module of the app's own origin (`script-src
+'self'`, §2.1) — and it cannot replace an engine option. A hook that does not
+compile fails the build (`HOST_MODULE_INVALID`). The decisions it carries are
+the host's (interaction-protocol §2): write `authorize` and `confirmWrite`
+deny-by-default, and confirm a write in the page's own interface.
 
 ## 3. The import map and shared modules
 

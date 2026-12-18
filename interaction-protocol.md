@@ -31,7 +31,10 @@ no durable subscription. Those are the parts expected to move.
 | **publisher** | a trusted block of the app (§7) | the `pw:publish` event |
 
 The protocol is off unless the host passes `interaction` when it mounts the
-app; without it the instance has no `interaction`. One `interaction` object
+app; without it the instance has no `interaction`. A built app turns it on
+with its host hook, `app/host.mjs` (since engine 5.0.1,
+[pwapp-format §2.8](pwapp-format.md#28-the-host-hook)): the generated boot
+passes the hook's `interaction` and `onInstance` to `runApp`. One `interaction` object
 belongs to one instance; a host gives each consumer session its own. The
 instance id it reports is informational, scoped to the page, and never a
 credential.
