@@ -85,9 +85,10 @@ Rules:
 ### 1.1 How a path becomes an atom
 
 Every file under `atoms/` is classified by its path alone. The `atoms/` prefix
-is a root, not part of the id; a reader MUST also accept the same paths
-without it (the **rootless** layout of folders written before `atoms/`
-existed) and classify them identically.
+is a root, not part of the id. Since engine 5.0 nothing outside `atoms/` is an
+atom: atom families at the root (the **rootless** layout of folders written
+before `atoms/` existed, which a 4.x reader classified like `atoms/`) are
+refused (`LAYOUT_ROOTLESS`, `LAYOUT_MIXED`).
 
 | Path below `atoms/` | Kind | Atom id |
 |---|---|---|
@@ -108,7 +109,7 @@ atom. That includes a connector's or provider's engine source (`<Name>.ts`),
 which is compiled from its knowledge file's sibling at publish time, and a
 `blocks/<x>/README.md`.
 
-`atoms/lib/…` and rootless `lib/…` are **shared code**: not atoms, but compiled
+`atoms/lib/…` is **shared code**: not atoms, but compiled
 together with the atoms that import them. `app/…` is the app declaration.
 `pwpack.json` at the root is the identity. A reader MUST derive atom ids
 exactly as in the table; an id derived differently names an atom no consumer
@@ -125,20 +126,22 @@ pack (`package.json`, `tsconfig.json`, `vitest.config.ts`, `scripts/`, a root
 the **pack content** of a folder as exactly these files:
 
 - `pwpack.json`, `LICENSE`, `NOTICE` and `README.md` at the root;
-- every file under `app/`, `atoms/`, `media/` and `public/` (§1.4; since 1.2);
-- for the rootless layout (§1.1), every file under a root atom-family
-  directory: `blocks/`, `capabilities/`, `connectors/`, `providers/`,
-  `appearance/`, `patterns/`, `icons/`, `surfaces/`, `auth/`, and the
-  shared-code root `lib/`. A root `test/` is not pack content; a pack that
-  ships its tests keeps them in `atoms/test/`.
+- every file under `app/`, `atoms/`, `media/` and `public/` (§1.4; since 1.2).
+
+A root `test/` is not pack content; a pack that ships its tests keeps them in
+`atoms/test/`. Since engine 5.0 root atom-family directories (`blocks/`,
+`lib/`, …) are not pack content either; a 4.x reader counted them.
 
 Everything else is dropped. The content hash (§3.3) is over the pack
 content, so a pack read from its source folder and the same pack read from
 its archive have the same identity. Validation still reports what it finds
-outside the pack content (`UNKNOWN_TOP_LEVEL`), so an author sees it.
+outside the pack content (`UNKNOWN_TOP_LEVEL`), so an author sees it: a note,
+since an author's tooling belongs beside the pack. A reader MAY report a name
+one letter (or a case) from `app`, `atoms`, `media` or `public` as a warning
+instead: most likely that folder mistyped, its content left out.
 
 A Markdown file directly in `atoms/` or directly in an atom-family directory
-(`atoms/README.md`, `atoms/blocks/README.md`, rootless `blocks/README.md`)
+(`atoms/README.md`, `atoms/blocks/README.md`)
 is documentation: pack content, not an atom, and not an unknown family
 (`DOC_FILE`, info).
 
@@ -294,7 +297,7 @@ stricter, and a host screens what it serves as it does block code
   "name": "Acme Bakery",
   "description": "A bakery's site: menu, opening hours and a contact form.",
   "category": "marketing",
-  "runtime": "4.2",
+  "runtime": "5",
   "tokens": ["--pw-color-primary-ink", "--pw-color-surface"],
   "license": { "fork": true, "redistribute": false },
   "app": { "entry": "home", "surfaceOrder": ["home", "menu", "contact"] },
@@ -306,12 +309,12 @@ stricter, and a host screens what it serves as it does block code
 |---|---|---|---|
 | `id` | string | yes | The pack's id. A published pack's id is `@pwpack/<publisher>/<name>`. |
 | `version` | string | yes | The pack's own semantic version. |
-| `formatVersion` | `"MAJOR.MINOR"` | no | Version of this format (folder layout and `pwpack.json`). Absent means the **pre-versioned layout** — the format as it was before this field existed — not "latest". This document is `1.3` (§2.4). |
+| `formatVersion` | `"MAJOR.MINOR"` | yes (since engine 5.0) | Version of this format (folder layout and `pwpack.json`). This document is `1.3` (§2.4). Engine 5.0 reads `1.3` and every later `1.x` and refuses anything else, absent included (`FORMAT_VERSION_UNSUPPORTED`). For a 4.x reader, absent meant the **pre-versioned layout**, not "latest". |
 | `name` | non-empty string | no | The pack's display name, e.g. `"PhiWebs Foundation"`. Absent: a host shows the `id`. Since 1.1. |
 | `description` | string | no | One or two sentences on what the pack is for. Since 1.1. |
-| `category` | lowercase slug | no | Where a catalogue files the pack: `^[a-z0-9]+(-[a-z0-9]+)*$`, e.g. `ui-design`, `marketing`, `ecommerce`. A free value: this format defines no list, and a reader does not interpret it — a host's catalogue decides which slugs it understands. Since 1.1. |
-| `runtime` | `"MAJOR"` or `"MAJOR.MINOR"` | no | The **runtime contract** the pack binds to: the block, receipt, connector and runtime API surface it relies on, as the `MAJOR.MINOR` of the engine's runtime package (`"4"`, `"4.2"`). `"4"` says: any engine whose contract has major 4. `"4.2"` also says: a minor of at least 2, because the pack uses something 4.2 added. Digits only, no leading zeros, no range syntax (`"four"`, `"4.x"`, `"^4"`, `"4.2.1"` and a number are invalid). A tool that runs or builds the folder MUST refuse one whose `runtime` its engine does not implement (§2.6; the reference CLI: `RUNTIME_CONTRACT_EXCLUDED`, an error in `pwf validate` and `pwf build`, for the app and every pack it pins). Absent: the pack is judged by `engines.pwfabric`. Since 1.3. |
-| `engines.pwfabric` | semver range | no | Engine releases the pack runs on; the older way to state compatibility, read for a pack with no `runtime` and **ignored when `runtime` is present** (§2.6). Absent: no constraint is stated. A tool that runs or builds a folder judged by this range MUST refuse one whose range excludes the engine it runs (the reference CLI: `ENGINE_RANGE_EXCLUDED`, an error in `pwf validate` and `pwf build`, for the app and every pack it pins). A prerelease of the engine (`3.0.0-rc.1`) is judged as the release it leads to. |
+| `category` | one of seven words | no | What the pack is, by the knowledge it carries: `foundation` (the primitive blocks every app stands on), `widgets` (richer functional components), `themes` (visual identity), `patterns` (how blocks compose; used while an app is made, not at runtime), `connectors` (links to outside systems), `capabilities` (functions an app calls: actions, expression helpers), `solutions` (a ready answer to one business need). A pack may hold atoms of several kinds; its category says what it is for. Any other value is invalid since engine 5.0 (a 4.x reader took any lowercase slug). Since 1.1. |
+| `runtime` | `"MAJOR"` or `"MAJOR.MINOR"` | yes (since engine 5.0) | The **runtime contract** the pack binds to: the block, receipt, connector and runtime API surface it relies on, as the `MAJOR.MINOR` of the engine's runtime package (`"4"`, `"4.2"`). `"4"` says: any engine whose contract has major 4. `"4.2"` also says: a minor of at least 2, because the pack uses something 4.2 added. Digits only, no leading zeros, no range syntax (`"four"`, `"4.x"`, `"^4"`, `"4.2.1"` and a number are invalid). A tool that runs or builds the folder MUST refuse one whose `runtime` its engine does not implement (§2.6; validation: `RUNTIME_UNSUPPORTED`; the reference CLI also: `RUNTIME_CONTRACT_EXCLUDED`, an error in `pwf validate` and `pwf build`, for the app and every pack it pins). Absent: a 4.x engine judged the pack by `engines.pwfabric`; engine 5.0 refuses it (`RUNTIME_UNSUPPORTED`). Engine 5.0's contract is `"5.0"`. Since 1.3. |
+| `engines.pwfabric` | semver range | no | Engine releases the pack runs on; the older way to state compatibility, read by a 4.x engine for a pack with no `runtime` and **ignored when `runtime` is present** (§2.6). Since engine 5.0 `runtime` is required, so the range never decides. Absent: no constraint is stated. A tool that runs or builds a folder judged by this range MUST refuse one whose range excludes the engine it runs (the reference CLI: `ENGINE_RANGE_EXCLUDED`, an error in `pwf validate` and `pwf build`, for the app and every pack it pins). A prerelease of the engine (`3.0.0-rc.1`) is judged as the release it leads to. |
 | `requires` | array | no | Packs this one stands on. Each entry is `{ "id", "range" }`: `id` a bare pack name (`records`) or a scoped id (`@pwpack/records`, `@pwfabric/foundation`), `range` a semver range. A bare pack name is accepted for older files; producers SHOULD write the object form. |
 | `tokens` | string[] | no | CSS custom properties the pack's blocks read from the host theme, each `^--[a-z0-9-]+$`, e.g. `["--pw-color-primary-ink"]`. List only those whose absence would be wrong, not ones the pack defines itself. An installer MAY check that the host theme provides them. Since 1.1. |
 | `license` | `{ fork, redistribute }` | no | What the publisher allows: `fork` — copy an atom into another pack and change it; `redistribute` — publish that fork. Absent is **not** "both false": the consumer applies its own default. |
@@ -342,8 +345,9 @@ Rules:
    format's; `runtime` (or, for older packs, `engines.pwfabric`) is the engine's.
    Changing one never implies changing another.
 5. `name`, `description` and `category` describe the pack; they change
-   nothing about how it is read, installed or run. A reader MUST NOT refuse a
-   pack because it does not know its `category`.
+   nothing about how it is read, installed or run. `category`, when present,
+   is one of the seven words above; a reader refuses any other value
+   (`IDENTITY_INVALID`, since engine 5.0).
 
 ### 2.1 Rules beyond the schema
 
@@ -391,7 +395,9 @@ A producer that writes `public/` SHOULD write `"formatVersion": "1.2"`. A produc
 1.3 is a minor version: a 1.2 reader reads a 1.3 file and ignores `runtime`
 (rule 1), judging the pack by `engines.pwfabric` if it has one. Adding it
 changes no file and no hash, so a producer that writes `runtime` SHOULD write
-`"formatVersion": "1.3"`, and a reader accepts it under any 1.x.
+`"formatVersion": "1.3"`, and a 4.x reader accepts it under any 1.x. Since
+engine 5.0 a reader requires both: `formatVersion` `1.3` or later and
+`runtime`.
 
 ### 2.5 Page keys
 
@@ -441,17 +447,13 @@ A pack **fits** an engine when:
 | `"4"`, `"4.2"` | `5.0` | no: another major |
 | `"5"` | `4.9` | no: another major |
 
-Which of `runtime` and `engines.pwfabric` decides:
-
-- `runtime` present: it decides. `engines.pwfabric`, if also written, is
-  ignored; a reader SHOULD say so (the reference CLI: `ENGINES_IGNORED`, info).
-- `runtime` absent, `engines.pwfabric` present: the range decides (§2). A
-  producer SHOULD move to `runtime`; the reference CLI warns
-  (`RUNTIME_NOT_DECLARED`).
-- Neither: the pack is not judged.
+`runtime` decides. `engines.pwfabric`, if also written, is ignored; a reader
+SHOULD say so (the reference CLI: `ENGINES_IGNORED`, info). Since engine 5.0 a
+pack without `runtime` is refused (`RUNTIME_UNSUPPORTED`). A 4.x reader judged
+such a pack by `engines.pwfabric`, and a pack with neither not at all.
 
 A pack that uses a feature added in a minor SHOULD write that minor
-(`"runtime": "4.2"`); one that does not SHOULD write the major only, so it
+(`"runtime": "5.1"`); one that does not SHOULD write the major only, so it
 fits every engine of the major.
 
 ## 3. The `.pwpack` archive
@@ -657,7 +659,7 @@ an `error` makes the pack invalid.
 | `APP_ADDRESS_CONFLICT` | error | In an app with `locales`, two pages share an address in one locale, a receipt's `path` equals another page's key or address, a key or segment path starts with a locale prefix, `path` names an undeclared locale or sits on the entry page, or a page key ends in `.<lang>` ([envelope §2.3](envelope.md#23-locales)). |
 | `FONT_FILE_INVALID` | error | A file a theme's `fonts` names is missing, is not WOFF2 (its name does not end in `.woff2` or its bytes do not start with `wOF2`), or is larger than 500 KB ([appearance §3.3](appearance.md#33-fonts)). |
 | `MEDIA_SVG_UNSAFE` | error | An SVG under `media/` fails the SVG screen (§1.3): a DOCTYPE or entity, an element or attribute outside the allowlist, an event attribute, a link or `url()` outside the file, loading CSS, or markup that does not parse. |
-| `DUPLICATE_ATOM` | error | Two different directories yield the same `kind:id` (§1.1), e.g. one under `atoms/` and one rootless. |
+| `DUPLICATE_ATOM` | error | Two different directories yield the same `kind:id` (§1.1), e.g. `atoms/blocks/a/b.c/` and `atoms/blocks/a.b/c/`. |
 | `JSON_INVALID` | error | A `.json` file under `app/` does not parse. |
 | `APP_CONTENT_UNDECLARED` | error | `app/content/<typeId>.json` names no entity of `app/definitions/entities.json`. |
 | `APP_CONTENT_INVALID` | error | `app/content/<typeId>.json` is not `{ "data": [ … ] }`. |
@@ -670,11 +672,16 @@ an `error` makes the pack invalid.
 | `LEGACY_ASSETS_FOLDER` | error | A file under `app/assets/`, which is not part of the format and is not read (§1 rule 8). Declarations go in `app/media/`, bytes in `media/`. |
 | `JSON_INVALID` | warning | Any other `.json` file does not parse. |
 | `CASE_CONFLICT` | warning | Two paths that differ only in case or Unicode normalisation (the lower case of their NFC form is equal), or a file and a directory that do; one is lost on a case-insensitive file system (§1 rule 6). |
-| `UNKNOWN_TOP_LEVEL` | warning | A top-level entry outside the pack content (§1.2), other than `package.json`. |
+| `UNKNOWN_TOP_LEVEL` | info | A top-level entry outside the pack content (§1.2), other than `package.json` (§1.2 on a name one letter from a pack folder). |
 | `UNKNOWN_ATOM_FAMILY` | warning | A directory under `atoms/` that is not a family of §1.1, or a file directly in `atoms/` that is not Markdown. |
-| `LAYOUT_ROOTLESS` | warning | Atom families at the root (the pre-`atoms/` layout). |
-| `LAYOUT_MIXED` | warning | `atoms/` and root atom families together. |
-| `FORMAT_VERSION_NEWER` | warning | `formatVersion` has a major above the reader's. |
+| `LAYOUT_ROOTLESS` | error | Atom families at the root (the pre-`atoms/` layout). An error since engine 5.0; a 4.x reader warned. |
+| `LAYOUT_MIXED` | error | `atoms/` and root atom families together. An error since engine 5.0; a 4.x reader warned. |
+| `FORMAT_VERSION_UNSUPPORTED` | error | `formatVersion` is not one this reader takes: engine 5.0 reads `1.3` and every later `1.x`; an older `1.x`, a newer major or a malformed value is refused. (A 4.x reader warned `FORMAT_VERSION_NEWER` for a newer major.) |
+| `RUNTIME_UNSUPPORTED` | error | `runtime` is absent, or names a contract this engine does not implement (engine 5.0: `"5"` or `"5.0"`). Since engine 5.0 a pack without `runtime` is refused; `engines.pwfabric` alone no longer authorizes a build. |
+| `BLOCK_EVENT_INVALID` | error | A block manifest's `definition.events` is not a list of `{ name, description, payload? }` with unique `<namespace>:<name>` names (block-manifest.md). |
+| `CAPABILITY_INVALID` | error | A capability manifest's `namespace` is not `^[a-z][a-z0-9_]{0,31}$`, a `helpers` or `actions` entry lacks a valid unique `name` or a `description`, or it declares neither (capability-module.md). |
+| `CAPABILITY_NAMESPACE_DUPLICATE` | error | Two capability atoms of the folder claim one namespace. |
+| `CAPABILITY_NOT_CALLABLE` | warning | A capability atom declares no `namespace`: no app can call it (the 4.x declaration form). |
 | `APP_ENTRY_NOT_IN_ORDER` | warning | `app.entry` is not listed in `app.surfaceOrder`. §2 rule 3: a producer MUST list it; a reader tolerates it and still opens the app on its entry page. |
 | `APP_SURFACE_DUPLICATE` | warning | `app.surfaceOrder` lists a key more than once. |
 | `APP_SURFACE_NOT_SERVED` | warning | A receipt `app/surfaces/<key>.receipt.json` whose key is neither `app.entry`, nor in `app.surfaceOrder`, nor `app.notFound`: the app does not serve it (§2 rule 3). |
@@ -688,8 +695,23 @@ an `error` makes the pack invalid.
 | `FONT_METRICS_UNREADABLE` | warning | A font file's metrics (units per em, ascender, descender, line gap, advance widths) cannot be read: its stand-in face is a plain `local()` font without overrides, and the text may move when the file arrives ([pwapp-format §2.3](pwapp-format.md#23-fonts)). |
 | `MEDIA_HASH_MISMATCH` | warning | A media file's bytes disagree with the `sha256:` hash its provenance records. |
 | `MEDIA_UNDECLARED` | warning | A file under `media/` without an entry in a valid `media/provenance.json`. Not reported when the record is itself invalid (`MEDIA_PROVENANCE_INVALID` covers it). |
-| `LEGACY_PACKAGE_JSON` | info | A `package.json` at the root (not an identity file, §1 rule 2; not pack content, §1.2). |
 | `DOC_FILE` | info | A Markdown file directly in `atoms/` or in an atom-family directory: documentation, not an atom (§1.2). |
+
+**Build codes** — a build of an app judges the packs it pins
+([hosting-security §7](hosting-security.md#7-which-code-runs)); since engine
+5.0. They describe the build, not a pack's content, so no fixture names them.
+
+| Code | Severity | Meaning |
+|---|---|---|
+| `PACK_PIN_UNHASHED` | error | A pinned pack whose pin carries no `hash`. |
+| `PACK_PIN_MISMATCH` | error | The copy of a pinned pack the build reads does not have the content hash its pin names. |
+| `PACK_NOT_APPROVED` | error | Under a strict operator policy, a pack whose digest is not listed and that has no `view/1` rendering for every block. |
+| `PACK_VIEW_ONLY` | info | Under a strict operator policy, a pack whose digest is not listed, drawn from its `view/1` data only. |
+| `TRUST_POLICY_INVALID` | error | The operator's trust list does not parse, or holds an entry that is not a pack digest. |
+| `EXECUTION_BLOCKED` | error | The execution contract refuses a block or capability the app uses (its pack id, version or atom id is not one it takes, or a capability of a pack drawn from `view/1` data). |
+| `CAPABILITY_NAMESPACE_INVALID` | error | A capability atom of the app or a pinned pack names a namespace an app cannot write. |
+| `CAPABILITY_NAMESPACE_DUPLICATE` | error | Two capability atoms among the app and its pinned packs claim one namespace. |
+| `CAPABILITY_NOT_COMPILED` | error | The app uses a capability whose module did not compile. |
 
 The atoms a fixture lists are `{ kind, id }` per §1.1, one per `kind:id`,
 sorted by kind and then id in UTF-8 byte order.

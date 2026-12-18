@@ -11,7 +11,7 @@
   "info": [],
   "layout": "canonical",
   "files": 7,
-  "contentHash": "sha256:94425ceefd201b2eb9b56225a2df54b44049523fd2e0c2b39aa421fd304ab6d4",
-  "archiveSha256": null,
+  "contentHash": "sha256:bfc29f5eccf799487f99c7b67fd0cac66d99419118ce1ff3f75ee1e925c28ebc",
+  "archiveSha256": "sha256:a89668e035ed65b7f36c33194d6b820641584b3bf54e51ddd8bf910d92a6f7ea",
   "atoms": []
 }

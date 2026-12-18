@@ -5,10 +5,10 @@ formatVersion: "1.0"
 
 # The capability manifest
 
-A **capability** is a runtime service a page binds to — data and state
-(`platform/persistence`), entity records (`platform/entities`), interaction,
-navigation. Its atom is `atoms/capabilities/<name>/handler.ts` with a
-`manifest.json` beside it. The manifest tells a host what the capability is and,
+A **capability** is a pack atom an app calls: its atom is
+`atoms/capabilities/<name>/handler.ts` with a `manifest.json` beside it, and its
+id is `capability.<name>`. What the module offers an app (`namespace`,
+`helpers`, `actions`) is in [capability-module](capability-module.md). The manifest tells a host what the capability is and,
 in `config`, which settings a page may give it — as data, so a host can draw a
 settings form and validate a page's binding without loading the handler.
 
@@ -24,16 +24,16 @@ first-party capability manifest validates against it.
 
 ```json
 {
-  "id": "platform/persistence",
+  "id": "capability.booking",
   "kind": "capability",
   "version": "1.0.0",
-  "name": "Data & State Persistence",
+  "name": "Booking",
   "state": "stable",
   "knowledge": {
-    "purpose": "Data fetch, mutation and cache layer that backs surface bindings",
-    "useCases": ["List backed by an entity collection"],
-    "composesWith": ["platform/entities", "form.form"],
-    "antiPatterns": ["Client-only ephemeral UI state"]
+    "purpose": "Free slots of a calendar and booking one of them",
+    "useCases": ["An appointment form that offers only free times"],
+    "composesWith": ["form.form", "control.select"],
+    "antiPatterns": ["Holding the calendar's data in the page"]
   }
 }
 ```
@@ -54,7 +54,7 @@ A capability whose host reads settings declares them in `config`
 
 All members of the [block manifest](block-manifest.md#members) apply, with:
 
-- `id` is `platform/<name>`, where `<name>` is the folder below
+- `id` is `capability.<name>`, where `<name>` is the folder below
   `atoms/capabilities/`.
 - `kind` is `"capability"`.
 - `category` and `definition` are absent.
@@ -77,21 +77,19 @@ All members of the [block manifest](block-manifest.md#members) apply, with:
 
 Every object in `config` is closed.
 
-## Capability ids
+## Capability atoms and the engine's own services
 
-A page binds a capability by id (see [receipt](receipt.md)). The canonical
-spelling is the long form, `platform/<name>`. Readers MUST also accept the
-short form (`persistence` for `platform/persistence`) and treat both as the
-same capability: both spellings are in circulation.
-
-The capabilities the reference engine implements are `platform/persistence`
-(data sources, state, behaviours — see [data-protocol](data-protocol.md)),
-`platform/entities` (record CRUD and form bindings), `platform/interaction` and
-`platform/navigation`.
+A capability atom is called by its `namespace` (`{{iban.format(x)}}`,
+`"capability": "iban"`; see [capability-module](capability-module.md)). The
+services the engine itself provides are not atoms: a page configures them in
+its `capabilities` list (see [receipt](receipt.md)) as `platform/persistence`
+(data sources, state, behaviours — see [data-protocol](data-protocol.md)) and
+`platform/entities` (record CRUD and form bindings). Readers MUST also accept
+the short form (`persistence` for `platform/persistence`).
 
 ## Rules beyond the schema
 
-- `id` MUST equal `platform/<folder name>`.
+- `id` MUST equal `capability.<folder name>`.
 - Keys in `config.fields` MUST be unique.
 - `defaultValue`, when present, MUST be a valid value of `type` and satisfy
   `constraints`.

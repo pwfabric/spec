@@ -144,7 +144,7 @@ const FOLDER_CASES = {
     'An app whose entry and one listed page have no receipt, whose entry is not in the order, which lists a page twice, and which carries a non-receipt file under app/surfaces/.',
   'every-atom-family':
     'One file of every classified kind, plus inert cargo (README, connector engine source, an unknown auth method), shared code and tests.',
-  'rootless-legacy-layout': 'Atom families at the root (the pre-atoms/ layout) and a legacy package.json.',
+  'rootless-legacy-layout': 'Atom families at the root (the pre-atoms/ layout) and a legacy package.json: refused since engine 5.0.',
   'mixed-layout-duplicate-atom':
     'Both layouts at once; the same block from two directories; an unknown atom family; a stray top-level file.',
   'requires-object': 'requires in the object form { id, range }.',
@@ -152,7 +152,7 @@ const FOLDER_CASES = {
   'identity-missing': 'No pwpack.json.',
   'identity-invalid': 'pwpack.json that parses but breaks the schema (empty id, numeric version, bad formatVersion, unparsable engines range).',
   'identity-not-json': 'pwpack.json that is not JSON.',
-  'format-version-newer': 'A pack declaring a newer major formatVersion, with an unknown member (ignored).',
+  'format-version-newer': 'A pack declaring a newer major formatVersion, with an unknown member: refused.',
   'json-invalid': 'A receipt under app/ that is not JSON (error) and an atom JSON file that is not JSON (warning).',
   'media-provenance-valid': 'media/ with a provenance record whose hash matches.',
   'media-provenance-invalid': 'media/provenance.json that breaks its schema (unknown source, bad timestamp).',
@@ -264,7 +264,7 @@ const gz = (bytes) => {
 const minimalFolder = await pack.readFolder(join(fixturesDir, 'minimal', 'input'))
 const minimalMembers = (rename = (p) => p) =>
   [...minimalFolder.files.keys()].sort(pack.compareBytes).map((p) => ({ name: rename(p), data: minimalFolder.files.get(p) }))
-const identity = enc.encode(json({ id: '@pwpack/fixture/archive', version: '1.0.0', formatVersion: '1.0' }))
+const identity = enc.encode(json({ id: '@pwpack/fixture/archive', version: '1.0.0', formatVersion: '1.3', runtime: '5' }))
 const withIdentity = (...members) => [{ name: 'pwpack.json', data: identity }, ...members]
 const zeros = (n) => new Uint8Array(n)
 const MiB = 1024 * 1024

@@ -3,7 +3,7 @@
   "format": "pwpack-format",
   "formatVersion": "1.0",
   "description": "A header whose checksum is off by one.",
-  "archiveSha256": "sha256:293991ef8b62ccb0146f9e82d901d887e5ad14485316922e7e84e9fd2ac56c98",
+  "archiveSha256": "sha256:6dda272f55c23f6df763c44322745e77eef7bd6d477a54fe35721078ed2dc40c",
   "stage": "read",
   "valid": false,
   "errors": [

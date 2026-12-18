@@ -3,17 +3,17 @@
   "format": "pwpack-format",
   "formatVersion": "1.0",
   "description": "Only some members under package/: the wrapper is kept as an ordinary directory.",
-  "archiveSha256": "sha256:860690e5511e4e141b26145ffff96e30dee669f9dbfb05cb8e76f5937277a105",
+  "archiveSha256": "sha256:d0a40526a19d479e07c0a57dfa4b08e080882dfe3bee09b91e08ac22f04b33e5",
   "stage": "validate",
   "valid": true,
   "errors": [],
-  "warnings": [
+  "warnings": [],
+  "info": [
     "UNKNOWN_TOP_LEVEL"
   ],
-  "info": [],
   "layout": "canonical",
   "files": 4,
-  "contentHash": "sha256:b36ea49c6574b1f0dd865465753608c9c77cbe2d69e66295230a809d6b699aba",
+  "contentHash": "sha256:184f6e755bf9c5256657a537c177ae5b46b76e6a3693e984666c7563b3ec603b",
   "atoms": [
     {
       "kind": "block",

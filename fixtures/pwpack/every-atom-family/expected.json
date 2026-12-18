@@ -11,8 +11,8 @@
   ],
   "layout": "canonical",
   "files": 20,
-  "contentHash": "sha256:aa3d48db40a1bcf28d65ab47dc27d68bcc3de801e5fc81d56373622f7a9a5c61",
-  "archiveSha256": "sha256:0dcce0082db14be8abe8f276dfa4718309b39a7ac7a71a8b32c085c44700e48c",
+  "contentHash": "sha256:e5c9f18f87eb195cc31a895dffc9f242a907477a67e930219ab96b763da9bed7",
+  "archiveSha256": "sha256:a7a3767ef1ae525900613638c89a19da3f4ae5b5ab05f2de51d027cce74240d2",
   "atoms": [
     {
       "kind": "auth-provider",
@@ -32,7 +32,7 @@
     },
     {
       "kind": "capability",
-      "id": "platform/greeter"
+      "id": "capability.greeter"
     },
     {
       "kind": "connector",

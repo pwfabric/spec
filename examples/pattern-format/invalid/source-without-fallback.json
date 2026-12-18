@@ -30,7 +30,7 @@
   "usesBlocks": [
     "section",
     "heading",
-    "repeater",
+    "container",
     "text"
   ],
   "dataSources": [
@@ -80,11 +80,9 @@
       },
       {
         "id": "{{ID}}-list",
-        "type": "repeater",
+        "type": "container",
         "repeat": "{{records}}",
-        "props": {
-          "loadingWhen": "{{__loading.records}}"
-        },
+        "props": {},
         "children": [
           {
             "id": "{{ID}}-line",
@@ -97,7 +95,7 @@
       },
       {
         "id": "{{ID}}-recent",
-        "type": "repeater",
+        "type": "container",
         "repeat": "{{recent}}",
         "props": {},
         "children": [

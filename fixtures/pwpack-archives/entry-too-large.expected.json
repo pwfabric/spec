@@ -3,7 +3,7 @@
   "format": "pwpack-format",
   "formatVersion": "1.0",
   "description": "One file of 20 MiB + 1 byte.",
-  "archiveSha256": "sha256:0c7ded7a3bb13e08b54931381ca0dcf9a9ef64b08a465a9dbfa743321da5773c",
+  "archiveSha256": "sha256:05eeccad1ce9b3ff5a1f0e9cb4c9d9f333d52dfb4abcd272a017b679fd1ebc1e",
   "limits": "reference-defaults",
   "stage": "read",
   "valid": false,

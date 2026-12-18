@@ -17,6 +17,8 @@ examples live in `examples/<schema>/{valid,invalid}/`.
 | [pwapp-format](pwapp-format.md) | draft | A published app: the served folder, its shell, import map and runtime files, `publish.json` |
 | [app-manifest](app-manifest.md) | draft | An app folder for a host that shows several apps: `app.json`, the check that decides whether a host can open an app, the session a hosted app gets, links between apps, the edit policy |
 | [block-manifest](block-manifest.md) | stable | The manifest beside every block atom |
+| [capability-module](capability-module.md) | draft | What a capability atom offers an app: expression helpers (`{{ns.helper(…)}}`) and actions (`{ "type": "capability" }`), its manifest and how a build ships it |
+| [block-module](block-module.md) | draft | What a block's compiled module exports: a React `Component` or a framework-neutral `mount`, its context, children and first frame |
 | [capability-manifest](capability-manifest.md) | stable | The manifest beside every capability atom |
 | [pattern-format](pattern-format.md) | draft | A pattern atom: its slots, its block tree, its data and state, and how a host expands it into a page |
 | [connector-manifest](connector-manifest.md) | draft | Connector and provider atoms, and the engine declaration |
@@ -28,7 +30,8 @@ examples live in `examples/<schema>/{valid,invalid}/`.
 | [envelope](envelope.md) | stable | The files a runner reads to run an app |
 | [session-protocol](session-protocol.md) | draft | How a running app signs its visitors in and keeps the session |
 | [data-protocol](data-protocol.md) | draft | How a running app reads and writes data |
-| [hosting-security](hosting-security.md) | draft | What a host must do so an app's code stays inside the app: the origin, the Content Security Policy, the session |
+| [hosting-security](hosting-security.md) | draft | What a host must do so an app's code stays inside the app: the origin, the Content Security Policy, the session, which pack code runs |
+| [interaction-protocol](interaction-protocol.md) | draft | Interaction 1.0: how an agent observes a running app and invokes its actions, at a revision, with the host's consent |
 
 **stable** means the format is implemented, exercised by the reference
 engine's tests and by the examples here, and changes only by a new

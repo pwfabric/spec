@@ -3,7 +3,7 @@
   "format": "pwpack-format",
   "formatVersion": "1.0",
   "description": "The minimal case as an uncompressed tar.",
-  "archiveSha256": "sha256:9d9ec3e6d8e6629c8f85e1b9659690e9426a473d0586f760dc347c903db15829",
+  "archiveSha256": "sha256:7fd61cd3e0a0be991c0903836a6a0a370a68abdfc04e3c4064934be59ac3d1d0",
   "stage": "validate",
   "valid": true,
   "errors": [],
@@ -11,7 +11,7 @@
   "info": [],
   "layout": "canonical",
   "files": 3,
-  "contentHash": "sha256:b36ea49c6574b1f0dd865465753608c9c77cbe2d69e66295230a809d6b699aba",
+  "contentHash": "sha256:184f6e755bf9c5256657a537c177ae5b46b76e6a3693e984666c7563b3ec603b",
   "atoms": [
     {
       "kind": "block",

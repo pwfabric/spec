@@ -82,7 +82,8 @@ A producer or a marketplace MAY screen block source (forbidden APIs, network
 calls, obfuscation) before publishing it. That catches mistakes and lazy
 abuse; it does not stop a determined author, because what code does at run
 time cannot be decided from its text. Hosts MUST NOT rely on screening for
-isolation. The boundaries are §1 (the origin) and §2 (the policy).
+isolation. The boundaries are §1 (the origin) and §2 (the policy); §7 decides
+which code runs, not what running code can reach.
 
 ## 5. The preview bridge
 
@@ -175,6 +176,91 @@ is a new way for text to reach a running page, so the host holds the line:
 - **The remembered copy is per identity.** The copy of a file a host remembers
   (to draw the next page without asking again) is keyed by the signed-in
   identity, so one person's edit is never drawn to another.
+
+## 7. Which code runs
+
+Since engine 5.0 a build and a runner decide which pack code runs natively
+in the page, instead of running whatever a folder holds. Running natively
+means the full authority of §1; nothing in engine 5.0 isolates a block that
+runs.
+
+### 7.1 Pins
+
+The app's own source is always compiled: it is the author's code. A pack the
+app pins (`pwpack.json` `packs[]`, [pwpack-format §2](pwpack-format.md#2-pwpackjson))
+is compiled only when the content hash of the copy the build reads
+([pwpack-format §3.3](pwpack-format.md#33-content-hash)) equals the pin's
+`hash`. A pin without a hash is `PACK_PIN_UNHASHED`, a copy that differs is
+`PACK_PIN_MISMATCH`; both are errors. The pin is renewed by adding the pack
+again, never by editing the cached copy.
+
+### 7.2 The operator's policy
+
+The **build operator** (a hosted builder, a CI), not the app tree, chooses the
+policy:
+
+| Policy | Set by | A pack that matches its pin |
+|---|---|---|
+| `pinned` | neither variable below | runs natively. |
+| `strict` | `PWF_TRUSTED_PACKS` (the digests), `PWF_TRUSTED_PACKS_FILE` (a file of them), or both | runs natively when its content hash is listed; else is drawn from its `view/1` data when every block it ships has some (`PACK_VIEW_ONLY`, info); else is refused (`PACK_NOT_APPROVED`, error). |
+
+A list holds pack digests (`sha256:` and 64 lower-case hex digits, as
+`pwf pack` prints them), separated by commas, spaces or newlines, or as a JSON
+array of strings; with both variables set the lists are joined. An entry that
+is not a digest, or a list that does not parse, is `TRUST_POLICY_INVALID`
+(error) and nothing is built. A refused pack is left out of the build, which
+still reports every other finding and then fails.
+
+**`view/1`.** A block of a pack admitted this way is never compiled from its
+code. Beside its `component.tsx` it carries `view.json`:
+
+```json
+{ "profile": "view/1", "root": { "kind": "stack", "children": [{ "kind": "text", "text": "Opening hours" }] } }
+```
+
+| Rule | Limit |
+|---|---|
+| `view.json` | exactly `profile` (`"view/1"`) and `root`; at most 8 192 bytes |
+| a node | exactly two members: `{ "kind": "text", "text" }` or `{ "kind": "stack", "children" }` |
+| `text` | a string of 1 to 512 characters |
+| `children` | 1 to 16 nodes |
+| the tree | at most 64 nodes, at most 6 levels |
+| the manifest | `name` matches `^[a-z][a-z0-9-]{0,63}$` |
+
+The producer draws the text lines in order, each as a paragraph in a
+`section`, as plain text; the block takes no props. A pack qualifies only when
+it has at least one atom and every atom is such a block (`component.tsx`, not
+`bundle.mjs`); any other atom, or any block without a valid `view.json`, and
+the pack is refused.
+
+### 7.3 In the browser
+
+- **Manifests.** With `manifestLocks` ([pwapp-format §2](pwapp-format.md#2-the-shell))
+  the runner verifies the block and engine manifests against the build's
+  hashes before it uses them.
+- **Modules.** Before a block module enters the page, the host decides
+  `trusted`, `isolated` or `blocked` (`runApp`/`mountApp` `authorizeBlock`).
+  The default (`defaultBlockDecision`) trusts a module whose manifest entry
+  carries an `integrity` (verified before evaluation, [pwapp-format §5](pwapp-format.md#5-integrity))
+  and blocks one without. `isolated` is treated as `blocked` in engine 5.0. An
+  engine module runs only with an `integrity` and, when the host passes
+  `authorizeEngine`, its approval. A blocked block type or engine is said on
+  the console, never dropped silently; only trusted modules are fetched
+  ahead.
+
+### 7.4 The execution decision
+
+`decideExecution` (`@pwfabric/contracts`, `isolation.ts`) is the decision a
+host makes for one executable atom against pins it supplies itself. A pin
+names app, pack, version, atom, kind, placement and three digests (source,
+closure, artifact) exactly — no ranges, wildcards or names — with a mode
+(`trusted` or `isolated`), a profile (`view/1`, `compute-js/1`,
+`compute-wasm/1`, `broker/1`), grants and a policy epoch. A pack's request is
+a claim, never a grant. The decision is `blocked` unless exactly one pin
+matches, the profile fits the kind, the epoch is current, the pin grants
+every grant the request requires and none it does not ask for, and, for
+`isolated`, the host supports the profile.
+The contract isolates nothing itself.
 
 ## Conformance
 

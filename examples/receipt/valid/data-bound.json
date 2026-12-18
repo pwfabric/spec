@@ -8,12 +8,9 @@
       "children": [
         {
           "id": "row",
-          "type": "repeater",
+          "type": "container",
           "repeat": "{{Product}}",
-          "props": {
-            "loadingWhen": "{{__loading.Product}}",
-            "errorWhen": "{{__errors.Product}}"
-          },
+          "props": {},
           "children": [
             {
               "id": "name",

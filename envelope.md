@@ -72,7 +72,7 @@ paths.
 |---|---|---|---|
 | `entrySurfaceId` | string | yes | Page key of the entry page. Despite the name it is a page **key** (`home`), not a storage id. |
 | `surfaceOrder` | string[] (≥ 1) | yes | Every page key, in order. This is the route table. A key may be nested (`docs/intro`, [pwpack-format §2.5](pwpack-format.md#25-page-keys)). |
-| `surfaceReceiptFiles` | `{ key: path }` | no | Page key → receipt path relative to `source`. Absent: `surfaces/<key>.receipt.json` for every key, a nested key in its folder (`surfaces/docs/intro.receipt.json`). |
+| `surfaceReceiptFiles` | `{ key: path }` | yes (since engine 5.0) | Page key → receipt path relative to `source`, for every page, the not-found page and the sign-in screen. A 5.0 runner infers no path: a page without an entry fails when it is requested. (A 4.x envelope could omit it for `surfaces/<key>.receipt.json`.) |
 | `layoutReceiptFile` | string | no | The app's layout ([receipt §4](receipt.md#4-the-layout)), relative to `source`: producers write `layout.receipt.json`. Absent, the app has no layout and a runner MUST NOT ask for one. |
 | `notFoundSurfaceId` | string | no | Key of the app's own not-found page (§3). Its receipt is in `surfaceReceiptFiles`; it is not in `surfaceOrder`, because it is not a route. |
 | `signInSurfaceId` | string | no | Key of the app's own sign-in screen ([session-protocol §5](session-protocol.md#5-the-gate)). Its receipt is in `surfaceReceiptFiles`; it is not in `surfaceOrder`. |
@@ -688,8 +688,9 @@ module whose factory is `createConnector` (or the default export).
 
 The envelope has no engine-version field. Compatibility is carried by the
 runtime files served beside it (the runner and renderer the publisher
-included) and by block modules pinned by hash. The only compatibility rule in
-the format itself is the `surfaceReceiptFiles` fallback of §2.
+included) and by block modules pinned by hash. Since engine 5.0 the format
+has no compatibility rule of its own: `surfaceReceiptFiles` is required (§2),
+where a 4.x runner inferred a missing entry.
 
 ## Conformance
 

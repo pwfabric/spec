@@ -3,7 +3,7 @@
   "format": "pwpack-format",
   "formatVersion": "1.0",
   "description": "An innocent ustar name overridden by a PAX path record ../pax-evil.txt.",
-  "archiveSha256": "sha256:f2f69319cc479423912886e1a31d4dbcf519ac3cae9fabe7e52052f43c6f0f3c",
+  "archiveSha256": "sha256:2e720ad0e71af6ea3507b358a84f41e534325f5734aab3f148f814f6fde5e434",
   "stage": "read",
   "valid": false,
   "errors": [

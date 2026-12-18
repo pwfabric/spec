@@ -3,7 +3,7 @@
   "format": "pwpack-format",
   "formatVersion": "1.0",
   "description": "The minimal case with every member under package/ (removed on read).",
-  "archiveSha256": "sha256:7cc86ee8f7205883bb795a06e6797e1f9d7ef051d042dac178d95d4f58ef2722",
+  "archiveSha256": "sha256:dcdc6d9f6324e34e462f896ef86031d26c16ed130849cff9b3534a812096c37c",
   "stage": "validate",
   "valid": true,
   "errors": [],
@@ -11,7 +11,7 @@
   "info": [],
   "layout": "canonical",
   "files": 3,
-  "contentHash": "sha256:b36ea49c6574b1f0dd865465753608c9c77cbe2d69e66295230a809d6b699aba",
+  "contentHash": "sha256:184f6e755bf9c5256657a537c177ae5b46b76e6a3693e984666c7563b3ec603b",
   "atoms": [
     {
       "kind": "block",

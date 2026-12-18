@@ -4,7 +4,7 @@
   "formatVersion": "1.1",
   "name": "Acme Foundation",
   "description": "The blocks every Acme app starts from.",
-  "category": "ui-design",
+  "category": "foundation",
   "engines": {
     "pwfabric": ">=1.0 <2"
   },

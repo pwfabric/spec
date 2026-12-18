@@ -17,7 +17,7 @@
     "{{TITLE_FIELD}}": { "description": "the row field shown as each line's text", "type": "field" },
     "{{ROWS}}": "rows shown when the app has no records yet, in the shape of the live rows; [] for none"
   },
-  "usesBlocks": ["section", "heading", "repeater", "text"],
+  "usesBlocks": ["section", "heading", "container", "text"],
   "dataSources": [
     { "id": "records", "kind": "entity", "entityType": "{{ENTITY}}", "fallback": "{{ROWS}}" },
     {
@@ -39,16 +39,16 @@
       { "id": "{{ID}}-h", "type": "heading", "props": { "text": "{{TITLE}}", "level": "h2" } },
       {
         "id": "{{ID}}-list",
-        "type": "repeater",
+        "type": "container",
         "repeat": "{{records}}",
-        "props": { "loadingWhen": "{{__loading.records}}" },
+        "props": {},
         "children": [
           { "id": "{{ID}}-line", "type": "text", "props": { "content": "{{item.{{TITLE_FIELD}}}}" } }
         ]
       },
       {
         "id": "{{ID}}-recent",
-        "type": "repeater",
+        "type": "container",
         "repeat": "{{recent}}",
         "props": {},
         "children": [

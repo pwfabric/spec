@@ -3,7 +3,7 @@
   "format": "pwpack-format",
   "formatVersion": "1.0",
   "description": "A drive-qualified member name.",
-  "archiveSha256": "sha256:4ef8a95ee6717b1bf90db2d65ff401ffa9a6fedf5486de8883c7d42fa742243c",
+  "archiveSha256": "sha256:cf427767cd2203512fec83b9b59eff47febb72104a90ec3be4787407190ba8cb",
   "stage": "read",
   "valid": false,
   "errors": [

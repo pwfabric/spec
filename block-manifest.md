@@ -12,6 +12,8 @@ is, what a composer — human or model — needs to know to choose it without
 loading its code (`knowledge`), and the authoring metadata a host needs to
 place it (`definition`). It is the whole of a block's catalogue entry: a host
 that lists, searches or composes blocks reads manifests, never bundles.
+What the block's code exports, and how a renderer drives it, is
+[block-module](block-module.md).
 
 Schema: [`schemas/block-manifest.schema.json`](schemas/block-manifest.schema.json)
 (generated from the reference schema `AtomFileManifestSchema`, narrowed to
@@ -71,7 +73,7 @@ producer MUST NOT add members.
 |---|---|---|---|
 | `purpose` | non-empty string | yes | One sentence: what the block does. |
 | `useCases` | non-empty string[] (≥ 1) | yes | Situations that should reach for it. |
-| `composesWith` | string[] | yes | Atom ids that pair well with it (`<category>.<name>` for blocks, `platform/<name>` for capabilities). May be empty. |
+| `composesWith` | string[] | yes | Atom ids that pair well with it (`<category>.<name>` for blocks, `capability.<name>` for capabilities). May be empty. |
 | `antiPatterns` | non-empty string[] (≥ 1) | yes | When not to use it. |
 | `implementation` | string | no | Build detail for people and repair tools. A composer SHOULD NOT send it on every composition call; it is not catalogue text. |
 
@@ -92,9 +94,23 @@ published.
 | `origins` | object | no | The origins the block's own code reaches, by policy directive ([below](#origins)). Absent: none beyond what its props name. |
 | `messages` | `{ id, prop?, when? }[]` | no | The app's words the block reads of its own ([below](#words-a-block-draws)): `id` is a `ui.*` message id, `prop` the block's prop that replaces the word when a receipt sets it, `when` the prop that turns on the part that reads it. No word text: the words are the app's. |
 | `tokens` | `{ name, type, default, description }[]` | no | The look knobs a theme may turn for this block ([below](#look-tokens)). Absent: none. |
+| `events` | `{ name, description, payload? }[]` | no | The events the block emits ([below](#events)), so a builder knows what a behavior can listen to. Since engine 5.0. Absent: none declared. |
 
 Traits are an open vocabulary: a third-party block joins a container's slot by
 declaring the trait, without a central list.
+
+#### Events
+
+A block's events are named `<namespace>:<name>`, lower-case (`block:click`,
+`form:submit`, `input:change`). `definition.events` lists them, each with a
+one-sentence `description` and, when the event carries one, the JSON Schema of
+its `payload`. Names are unique within a block. A validator reports a
+malformed list as `BLOCK_EVENT_INVALID` (error).
+
+The declaration informs; it does not filter. An event the block emits that is
+not declared still reaches behaviors. An event under any other form (the 4.x
+dotted `block.click` or bare `click`) reaches no behavior since engine 5.0; a
+runtime says so once per name.
 
 #### Prop descriptor
 

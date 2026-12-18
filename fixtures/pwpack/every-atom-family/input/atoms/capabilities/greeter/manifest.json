@@ -1,5 +1,12 @@
 {
-  "id": "platform/greeter",
+  "id": "capability.greeter",
   "kind": "capability",
-  "version": "1.0.0"
+  "version": "1.0.0",
+  "namespace": "greeter",
+  "helpers": [
+    {
+      "name": "describe",
+      "description": "A one-line summary of a value."
+    }
+  ]
 }

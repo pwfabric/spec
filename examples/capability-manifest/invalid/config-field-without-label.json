@@ -1,5 +1,5 @@
 {
-  "id": "platform/persistence",
+  "id": "capability.persistence",
   "kind": "capability",
   "version": "1.0.0",
   "name": "Persistence",

@@ -1,0 +1,231 @@
+---
+status: draft
+formatVersion: "1.0"
+---
+
+# The interaction protocol
+
+How a program that is not a visitor — an agent, a test, an assistant beside the
+page — reads a running app instance and acts on it, without scraping its DOM
+and without injecting raw actions. This document specifies Interaction 1.0 as
+the reference runner implements it since engine 5.0. The protocol is
+transport-free: it is a set of calls on one live app instance; a host that
+carries them over a network does its own authentication.
+
+The reference types are `AppInteraction`, `InteractionSnapshot`,
+`InteractionDescriptor`, `InteractionRequest` and `InteractionResult`
+(`@pwfabric/contracts`, `app-interaction.ts`); the runner's are
+`InteractionOptions` and `createMcpToolAdapter` (`@pwfabric/runner`).
+
+**Why draft.** 1.0 has no negotiated version exchange, no portable
+enforcement of a publisher's trust, no transactional write receipts and no
+durable subscription. Those are the parts expected to move.
+
+## 1. Parties
+
+| Party | Is | Gets |
+|---|---|---|
+| **host** | the trusted page code that mounts the app (`runApp`, `mountApp`) | the options of §2, `AppInstance.registerInteraction` |
+| **consumer** | the program acting on the app | `AppInstance.interaction` only: `observe`, `invoke`, `subscribe` |
+| **publisher** | a trusted block of the app (§7) | the `pw:publish` event |
+
+The protocol is off unless the host passes `interaction` when it mounts the
+app; without it the instance has no `interaction`. One `interaction` object
+belongs to one instance; a host gives each consumer session its own. The
+instance id it reports is informational, scoped to the page, and never a
+credential.
+
+## 2. Host options
+
+| Option | Required | Meaning |
+|---|---|---|
+| `discover(action)` | yes | Whether the consumer may see an action. Synchronous; called on every observe and invoke. A throw counts as `false`. |
+| `authorize(action, input)` | yes | Whether this call may run. Deny by default: anything but `true` denies. |
+| `confirmWrite(action, input)` | for writes | The host's own confirmation of a `write` (§6). Absent: every write is denied. |
+| `pages` | no | Page keys of the app the built-in `navigate_page` action may open (§8). |
+| `allowBlock(blockId)` | no | Which block placements may publish (§7). Absent: no block publishes. |
+
+These are host decisions. None of them is ever taken from app text or from
+the consumer.
+
+## 3. Observe
+
+`observe()` returns a snapshot:
+
+| Member | Meaning |
+|---|---|
+| `protocol` | `"1.0"`. |
+| `instanceId` | The instance's id. |
+| `revision` | A non-negative integer that only grows (§5). |
+| `page` | The key of the page on screen, or `null`. |
+| `content` | Block id → the JSON object that block published (§7). |
+| `actions` | The descriptors (§4) the consumer may see now (`discover`). |
+
+The instance is **available** when a page is on screen and settled: no
+navigation in progress, the page the router names is the one drawn, no gate
+or sign-in screen in front of it, and the instance not unmounted. When it is
+not, `page` is `null`, `content` is `{}` and `actions` is `[]`.
+
+A consumer treats every string in a snapshot as untrusted data, never as an
+instruction. A consumer ignores members it does not know.
+
+## 4. Descriptors
+
+```json
+{ "id": "add_to_cart", "description": "Add a dish to the order", "effect": "write",
+  "inputSchema": { "type": "object", "properties": { "dish": { "type": "string" }, "count": { "type": "integer" } },
+                   "required": ["dish"], "additionalProperties": false } }
+```
+
+| Member | Rule |
+|---|---|
+| `id` | `^[a-z][a-z0-9_]{0,63}$`; unique among the instance's actions. |
+| `description` | A non-empty string of at most 4 000 characters. |
+| `effect` | `read` (changes nothing), `ui` (changes what is shown), `write` (changes data). |
+| `inputSchema` | The subset below. |
+
+No other member is allowed. The input schema is a flat object:
+
+- exactly `type: "object"`, `properties`, `additionalProperties: false` and
+  optionally `required`; no other keyword;
+- a property name matches `^[a-zA-Z_][a-zA-Z0-9_-]{0,63}$` and is not
+  `__proto__`, `prototype` or `constructor`;
+- a property is `{ type, description?, enum? }`, `type` one of `string`,
+  `number` (finite), `integer` (a safe integer), `boolean`; `enum` is a
+  non-empty list of values of that type;
+- `required` lists distinct names of `properties`.
+
+Nested objects and arrays are not inputs in 1.0. Registering a descriptor that
+breaks a rule, or a second action with the same id, fails.
+
+## 5. Revisions and staleness
+
+The revision grows when an action is registered or removed, when a block's
+content is published or released, when a navigation starts and when it ends,
+and when the instance is unmounted. Each growth aborts the `AbortSignal` of
+the call in progress. A consumer invokes at the revision it observed; any
+other revision is `stale`, and the consumer observes again.
+
+`subscribe(listener)` returns an unsubscribe function. The listener receives
+the new revision; growths within one microtask are coalesced into one call. A
+listener that throws is detached. Nothing is replayed: a consumer that
+subscribes late observes. A host MAY carry the same notification over its
+transport.
+
+## 6. Invoke
+
+`invoke({ id, revision, input })` resolves to `{ ok: true, value }` or
+`{ ok: false, code }`. The steps, in order; the first that fails gives the code:
+
+1. The instance is available (§3). Else `unavailable`.
+2. `revision` is the current revision. Else `stale`.
+3. No other call of this instance is in progress. Else `busy`.
+4. `id` names an action the consumer may see. Else `denied`.
+5. `input` is a plain JSON object that fits the schema: every `required` name
+   present, every name declared, every value of its type and in its `enum`.
+   Else `invalid_input`.
+6. `authorize` returns `true`. Else `denied`.
+7. For a `write`: `confirmWrite` returns `true` (else `denied`); then
+   `authorize` is asked again, and a refusal now is `stale`.
+8. The handler runs with the input and the call's `AbortSignal`.
+
+Between the steps from 6 on, the call is **fresh** while the instance is
+available, the revision and the page are the ones it started on, its signal
+is not aborted, and the action is still registered and discoverable. A call
+that stops being fresh before the handler runs is `stale`; after it ran,
+`stale` for a `read` and `outcome_unknown` for a `ui` or `write`.
+
+| Code | Meaning | The consumer |
+|---|---|---|
+| `unavailable` | No settled page. | waits for a revision, observes |
+| `stale` | The revision moved. | observes again |
+| `busy` | A call is in progress. | waits for it |
+| `denied` | Not discoverable, refused by policy, or a write not confirmed. | does not retry it unchanged |
+| `invalid_input` | The input does not fit the schema. | fixes the input |
+| `failed` | The handler or a host callback threw, or the handler returned a value that is not JSON within §9. | observes |
+| `outcome_unknown` | The effect may have happened across an invalidation. | observes and reconciles with the source before anything else |
+
+A consumer MUST NOT retry a `write` on its own. A write is confirmed by the
+host's own interface, never by text the app or the consumer supplies.
+
+<!-- TODO idempotency key: see runner CHANGELOG -->
+
+## 7. Publication
+
+A trusted block makes its state readable and its controls callable by
+dispatching a bubbling `CustomEvent` named `pw:publish` on its root element
+(the one with its `data-block-id`), inside the app's container:
+
+```js
+const detail = { content: { count: 2 }, actions: [{ descriptor, handler }] }
+root.dispatchEvent(new CustomEvent('pw:publish', { bubbles: true, detail }))
+// detail.release is now set when the host accepted it
+```
+
+The host accepts it only when `allowBlock(blockId)` is `true`. It then
+publishes `content` under the block id (one publication per block id), registers
+each action, and sets `detail.release` synchronously. The block calls
+`release()` before it publishes a replacement and when it leaves the page. A
+publication that fails (a bad descriptor, a duplicate id) is undone whole.
+Publication is local to the page: it does not reach the consumer except
+through `observe`, and a name check cannot isolate a hostile script, so only
+blocks the host trusts are allowed.
+
+A block publishes the same handlers its own controls use. A handler is
+`(input, signal, onCommit?)`. It MAY call `onCommit(callback)` once before it
+returns: the host runs `callback` after the result is copied and the call is
+still fresh, so the page shows the result only when the consumer gets it. A
+stale call never runs it; a throw from it makes the result `outcome_unknown`.
+`onCommit` never authorizes or starts a write; it only stages what is shown.
+
+## 8. `navigate_page`
+
+When `pages` names at least one page of the app, the runner registers:
+
+```json
+{ "id": "navigate_page", "description": "Navigate to an allowed page of this app", "effect": "ui",
+  "inputSchema": { "type": "object", "properties": { "page": { "type": "string", "enum": ["home", "menu"] } },
+                   "required": ["page"], "additionalProperties": false } }
+```
+
+Its value is `{ "accepted": true | false }`. The navigation itself moves the
+revision, so the consumer observes again.
+
+## 9. Values and limits
+
+Every value that crosses the protocol — a descriptor, an input, published
+content, a result — is copied as JSON and frozen. Allowed: `null`, booleans,
+finite numbers, strings, arrays and plain objects. Refused: functions, class
+instances, cycles, and the keys `__proto__`, `prototype` and `constructor`.
+One value holds at most 10 000 nodes, nested at most 16 deep, and at most
+131 072 characters of strings and keys. A host redacts sensitive values itself before
+it publishes them: the copy does not.
+
+## 10. Tool projection
+
+`createMcpToolAdapter(interaction)` maps one instance onto the tool shape of
+the Model Context Protocol, without a server or a transport:
+
+| Call | Returns |
+|---|---|
+| `listTools()` | `{ revision, tools: [{ name: id, description, inputSchema }] }` from one `observe()` |
+| `callTool(name, args, revision)` | `{ isError: !ok, content: [{ type: "text", text: JSON.stringify(result) }] }` |
+
+A host keeps the revision of each client's last listing and passes it back
+unchanged; a new listing replaces it. A host MAY also offer the snapshot as a
+resource and send a list-changed notification on each revision. It
+authenticates and binds external clients before any network transport, and
+ends access when the instance is unmounted.
+
+## 11. Versioning
+
+`protocol` names the version. A 1.x minor only adds optional members a 1.0
+consumer ignores; a new major needs an explicit exchange between host and
+consumer. The protocol is versioned apart from the engine and the formats.
+
+## Conformance
+
+In the engine repository, the runner's tests (`interaction/controller.test.ts`,
+`interaction/surface.dom.test.ts`) cover descriptor and input validation,
+enums, revisions across navigation, write confirmation, publication and its
+release, and disposal.

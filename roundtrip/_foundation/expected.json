@@ -9,8 +9,8 @@
   "info": [],
   "layout": "canonical",
   "files": 8,
-  "contentHash": "sha256:95ee0b52c596dd379bf7d9e211ff48ec8962952c4b2bd907b62a4f5e0a8de1a8",
-  "archiveSha256": "sha256:0748f822978fe24be7616c6e58871a2f70eb7780dbaddcd71cdf8ba5f7dfa678",
+  "contentHash": "sha256:6d61cf9f765fb80322d4fe897e6f3ab7d5828040e15b0fb7447640050052de3c",
+  "archiveSha256": "sha256:873b979937293b96c1596662c6b89668d3914e414e00e69b3975ccb7ff8dd1ba",
   "atoms": [
     {
       "kind": "block",

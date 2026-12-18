@@ -5,18 +5,18 @@
   "description": "Both layouts at once; the same block from two directories; an unknown atom family; a stray top-level file.",
   "valid": false,
   "errors": [
-    "DUPLICATE_ATOM"
+    "LAYOUT_MIXED"
   ],
   "warnings": [
-    "LAYOUT_MIXED",
-    "UNKNOWN_ATOM_FAMILY",
+    "UNKNOWN_ATOM_FAMILY"
+  ],
+  "info": [
     "UNKNOWN_TOP_LEVEL"
   ],
-  "info": [],
   "layout": "mixed",
   "files": 5,
-  "contentHash": "sha256:a45c81c37162d12446dfe405c0945eeecf2824faf3a45452188a3749eb819555",
-  "archiveSha256": "sha256:f2746ca981af4df9b4a0d31fdcbfd601c4302bb4366495964b8bfe896a593f1e",
+  "contentHash": "sha256:9a6bd33da59c7d27ec5375c71c45c86bcfb044a4c4d951fa7ca5a4354b932c3f",
+  "archiveSha256": "sha256:2b5678a19d394870ebc15b37c10447f28b3eb7f969c9f43f4d2868750a723e75",
   "atoms": [
     {
       "kind": "block",
