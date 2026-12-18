@@ -221,6 +221,15 @@ navigation, a block that publishes again) the call is `outcome_unknown` (§6):
 the consumer observes and reconciles. A handler that runs a write MUST declare
 `effect: "write"`.
 
+A block whose published content changes with the write (a form's step, a
+"sent" flag) SHOULD hold back publishing again until its handler has settled,
+and publish once after: publishing during the write moves the revision, and
+the call ends `outcome_unknown` although the write succeeded.
+
+`perform` runs the action as given; it resolves no expression. Values the page
+holds (a form's fields) reach the action through a prop the page binds
+(`"tools": "{{…}}"`), never by evaluating text that came with the input.
+
 ## 8. `navigate_page`
 
 When `pages` names at least one page of the app, the runner registers:
