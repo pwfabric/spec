@@ -199,12 +199,24 @@ When `pages` names at least one page of the app, the runner registers:
 
 ```json
 { "id": "navigate_page", "description": "Navigate to an allowed page of this app", "effect": "ui",
-  "inputSchema": { "type": "object", "properties": { "page": { "type": "string", "enum": ["home", "menu"] } },
-                   "required": ["page"], "additionalProperties": false } }
+  "inputSchema": { "type": "object", "properties": {
+      "page": { "type": "string", "enum": ["home", "solution"] },
+      "query": { "type": "string", "description": "Optional query for the page: …" } },
+    "required": ["page"], "additionalProperties": false } }
 ```
 
-Its value is `{ "accepted": true | false }`. The navigation itself moves the
-revision, so the consumer observes again.
+`query` (since engine 5.0.1) is optional. When given, it is `key=value` pairs
+joined by `&` — every key non-empty, each character a letter, a digit, a
+percent escape or one of `-._~!$'()*+,;:@`, at most 256 characters — and it
+goes after the page's address: `{ "page": "solution", "query": "id=bpm" }`
+opens `solution?id=bpm`, as a link to it would. A query with a `#`, `/` or `?`,
+a space, a control or non-ASCII character, a malformed escape, or more than
+256 characters is `invalid_input`; the page then is not opened.
+
+The navigation runs when the call commits (§7), so a navigation that happened
+is reported as done. Its value is `{ "page": "<key>" }`, with `"query"` when
+one was given. The navigation itself moves the revision, so the consumer
+observes again.
 
 ## 9. Values and limits
 
