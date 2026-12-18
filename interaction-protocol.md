@@ -90,13 +90,27 @@ No other member is allowed. The input schema is a flat object:
   optionally `required`; no other keyword;
 - a property name matches `^[a-zA-Z_][a-zA-Z0-9_-]{0,63}$` and is not
   `__proto__`, `prototype` or `constructor`;
-- a property is `{ type, description?, enum? }`, `type` one of `string`,
-  `number` (finite), `integer` (a safe integer), `boolean`; `enum` is a
-  non-empty list of values of that type;
+- a property is a **scalar** `{ type, description?, enum? }`, `type` one of
+  `string`, `number` (finite), `integer` (a safe integer), `boolean`; `enum` is
+  a non-empty list of values of that type;
+- or an **array** (since engine 5.0.1) `{ type: "array", description?, items,
+  minItems?, maxItems }`: `items` is `{ type, enum? }` with a scalar `type` and
+  an optional `enum` as above, and no other keyword; `maxItems` is an integer
+  from 1 to 64 and required; `minItems` is an integer from 0 to `maxItems`
+  (absent: 0). An array input holds no arrays or objects;
 - `required` lists distinct names of `properties`.
 
-Nested objects and arrays are not inputs in 1.0. Registering a descriptor that
-breaks a rule, or a second action with the same id, fails.
+```json
+{ "id": "compare_solutions", "description": "Compare up to three solutions", "effect": "ui",
+  "inputSchema": { "type": "object", "properties": {
+      "ids": { "type": "array", "items": { "type": "string", "enum": ["bpm", "crm", "erp"] }, "minItems": 2, "maxItems": 3 } },
+    "required": ["ids"], "additionalProperties": false } }
+```
+
+Nested objects, arrays of arrays and arrays of objects are not inputs.
+Registering a descriptor that breaks a rule, or a second action with the same
+id, fails. A consumer that meets a field type it does not know does not call
+that action.
 
 ## 5. Revisions and staleness
 
@@ -122,8 +136,9 @@ transport.
 3. No other call of this instance is in progress. Else `busy`.
 4. `id` names an action the consumer may see. Else `denied`.
 5. `input` is a plain JSON object that fits the schema: every `required` name
-   present, every name declared, every value of its type and in its `enum`.
-   Else `invalid_input`.
+   present, every name declared, every value of its type and in its `enum`;
+   an array value a list of `minItems` to `maxItems` values, each of the
+   `items` type and in its `enum`. Else `invalid_input`.
 6. `authorize` returns `true`. Else `denied`.
 7. For a `write`: `confirmWrite` returns `true` (else `denied`); then
    `authorize` is asked again, and a refusal now is `stale`.
@@ -228,4 +243,5 @@ consumer. The protocol is versioned apart from the engine and the formats.
 In the engine repository, the runner's tests (`interaction/controller.test.ts`,
 `interaction/surface.dom.test.ts`) cover descriptor and input validation,
 enums, revisions across navigation, write confirmation, publication and its
-release, and disposal.
+release, and disposal; array inputs (their bounds, item types and the
+refused shapes).
