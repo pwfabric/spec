@@ -128,7 +128,7 @@ Discovery is cached per issuer; a failed discovery is not.
    with `response_type=code`, `client_id`, `redirect_uri`, `scope`
    (space-joined), `state`, `nonce`, `code_challenge`,
    `code_challenge_method=S256`, `resource` when `auth.json` declares one
-   (§3.6), and `ui_locales` (OpenID Connect Core §3.1.2.1) with the locale the
+   (§3.6), and, since engine 5.1.0, `ui_locales` (OpenID Connect Core §3.1.2.1) with the locale the
    page is drawn in when the visitor starts: the locale its address names in
    an app with `locales`, else the app's own `locale`. An app that declares
    neither sends none. Query parameters the authorize address already has are
