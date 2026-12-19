@@ -248,6 +248,7 @@ currency code — fails the expression.
 | `upper(s)`, `lower(s)`, `trim(s)` | the text of `s` in upper case, lower case, trimmed |
 | `capitalize(s)` | the text of `s` with its first character in upper case |
 | `concat(a, b, …)` | the texts of the arguments joined |
+| `urlEncode(v)` | since engine 5.1.0: the text of `v` percent-encoded (UTF-8) as one value of an address: every character but the ASCII letters, digits and `-_.!~*'()` is escaped. An expression in an address is written as it is, so a value a visitor typed is encoded by the page: `/search?q={{urlEncode(state.q)}}`; `""` for `undefined` and `null`; a lone surrogate is written as U+FFFD |
 | `length(v)` | the length of a list or a string; `0` for anything else (`undefined`, `null`, a number, an object) |
 | `round(n, d = 0)` | `n` rounded to `d` decimals |
 | `floor(n)`, `ceil(n)`, `abs(n)` | as `Math.floor`, `Math.ceil`, `Math.abs` |

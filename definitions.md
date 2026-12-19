@@ -51,7 +51,13 @@ when the engine owns their schemas.
   `placement` is `navbar`, `bottom-bar` or `app-rail`, or a list of them
   (non-empty, no repeats) for a shell that draws more than one at different
   widths — `["bottom-bar", "navbar"]`; `profileHref` and `links` are offered in
-  its menu. A runner injects an `account` prop into every block of each type
+  its menu. A link's `label` and `href`, and `profileHref`, may each be the
+  app's word, the whole value one `{{t('<message id>')}}`: the runner reads it
+  in the locale drawn. Such an address is then checked like a link from data
+  ([receipt §2.1](receipt.md#21-links)) and rewritten for the router like any
+  other; a word the app does not set, or an unsafe address, leaves the link
+  without one (no `profileHref`, an empty `href`). No other expression is read
+  here. A runner injects an `account` prop into every block of each type
   it names (see [session-protocol §6](session-protocol.md#6-identity-on-the-page)).
   Without `account`, a runner MAY show its own minimal session control.
 - `footer` — columns of links and pages to leave out. A runner draws the
@@ -346,7 +352,7 @@ Who may enter the app — a **declaration**, not addresses.
 |---|---|---|
 | `required` | `false` | Visitors must sign in before any page renders. |
 | `topology` | `app` | `app` — the app's own door (a session server signs visitors in by the methods below); `external` — an issuer the app names signs them in. |
-| `methods` | `[]` | `app` only: the built-in ways in. The only method is `password`. Sign-in at a third-party provider is a **provider** (below), not a method: `google` and `github`, which engine 4.0 listed as methods, are **removed** (as `microsoft` and `phiwebs` were before them) and a reader MUST refuse a document that names them. |
+| `methods` | `[]` | `app` only: the built-in ways in. The only method is `password`. Sign-in at a third-party provider is a **provider** (below), not a method: `google` and `github`, which engine 4.0 listed as methods, are **removed** (as `microsoft` and `phiwebs` were before them) and a reader MUST refuse a document that names them, or any other name (`AUTH_METHOD_INVALID`, an error). |
 | `registration` | `closed` when `required`, else `open` | `app` only: who may make an account — `open` (anyone), `invite` (only with an invitation the owner sent), `closed` (nobody: the accounts are the ones the owner made or assigned). See below. |
 | `providers` | `[]` | `app` only: the third-party sign-ins, each a button on the app's door (below). Ids are unique; `external` refuses the member. The `connections` member of 4.0 is **removed**: a client id is `providers[].clientId`, and the member is refused. |
 | `issuer` | — | `external` only, REQUIRED there: the external issuer, below. |
@@ -422,7 +428,6 @@ on the host, never in the file, and a document that carries one is refused.
 | `refresh` | `true` | Keep a refresh token the provider issues. |
 | `profile` | `{ subject: "sub", email: "email", name: "name" }` | Paths into the profile response (the userinfo answer) that carry the subject, e-mail and name: dotted or indexed (`data.id`, `emails[0].value`). |
 | `trustEmail` | `false` | `oidc` only: whether the provider's e-mail is believed when its profile carries no `email_verified` claim. An `oidc` e-mail is taken as verified when `email_verified` is true; when the claim is **absent** it is **not** trusted unless `trustEmail` is `true`; when it is false it is never taken. Without a verified e-mail the sign-in fails with `email_missing`. Set it only for a provider known to verify every address it releases. It is locked against library edits ([app-manifest §6](app-manifest.md#6-the-edit-policy)). |
-| `trustEmail` | `false` | `oidc` only: whether the provider's e-mail is believed when its profile carries no `email_verified` claim. An `oidc` e-mail is taken as verified when `email_verified` is true; when the claim is **absent** it is **not** trusted unless `trustEmail` is `true`; when it is false it is never taken. Without a verified e-mail the sign-in fails with `email_missing`. Set it only for a provider known to verify every address it releases. It is locked against library edits ([app-manifest §6](app-manifest.md#6-the-edit-policy)). |
 | `emailLookup` | — | `oauth2` only (an `oidc` profile carries its e-mail): `{ url, list, address, primary, verified }`, asked only when the profile has no e-mail. `list` is the path of the list in the answer (`""` is the answer itself), `address`, `primary` and `verified` name the members of an entry (defaults `email`, `primary`, `verified`); the primary verified entry is taken. |
 
 An `oidc` provider that is `public` is the shortest: `id`, `label`, `kind`,
@@ -477,7 +482,8 @@ A publisher turns the declaration into the envelope's `auth.json`
 ([session-protocol §2](session-protocol.md#2-authjson)); an `external` app
 therefore has a door on a static host. A validator warns when an app requires
 sign-in (or grants records to a signed-in visitor) but names no way in
-(`AUTH_NO_WAY_IN`: no `methods` and no `providers` for the `app` topology), when a provider is not a valid declaration (`PROVIDER_INVALID`), when an address that receives a credential is not https (`INSECURE_TOKEN_URL`), and when a password
+(`AUTH_NO_WAY_IN`: no `methods` and no `providers` for the `app` topology) and refuses
+`methods` that is not a list or names anything but `password` (`AUTH_METHOD_INVALID`). It also reports when a provider is not a valid declaration (`PROVIDER_INVALID`), when an address that receives a credential is not https (`INSECURE_TOKEN_URL`), and when a password
 door does not state `registration` (`REGISTRATION_UNSTATED`, naming the default
 the app gets).
 

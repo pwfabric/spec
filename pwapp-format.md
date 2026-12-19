@@ -936,7 +936,8 @@ The hook is the app author's code with the trust of the app's own blocks: it
 runs in the page and may do what the page may. It adds no inline script and
 no policy source — it is a module of the app's own origin (`script-src
 'self'`, §2.1) — and it cannot replace an engine option. A hook that does not
-compile fails the build (`HOST_MODULE_INVALID`). The decisions it carries are
+compile fails the build, and a validator reports it without running it
+(`HOST_MODULE_INVALID`, an error). The decisions it carries are
 the host's (interaction-protocol §2): write `authorize` and `confirmWrite`
 deny-by-default, and confirm a write in the page's own interface.
 
